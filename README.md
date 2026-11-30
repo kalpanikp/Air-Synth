@@ -1,40 +1,44 @@
 # Air Synth
 
-Play beats and synths live with your hands. It runs in the browser and works on laptops and phones.
+Air drums, air keys and a hand-controlled synth. It runs in the browser on laptops and phones.
 
 **Live:** https://kalpanikp.github.io/Air-Synth/
 
-## Gestures
-**Left hand: beats**
-- 1–5 fingers set the drum layers (kick → clap → hats → percussion → full)
-- Fist drops the beat. Open your hand and it slams back on the next bar
-- Pinch and move up/down to sweep a filter over the drums
+## Modes
+**Drums**: strike downward into a pad, like hitting a drum, and stop sharply.
+- Top row: Crash · Tom 1 · Tom 2 · Ride. Middle row: Hi-hat · Snare · Clap · Open hat. Bottom strip: Kick
+- A harder strike plays louder. Both hands drum
+- Sounds play the moment your hand stops, with no grid snapping
 
-**Right hand: instrument** (pinch thumb + index to play)
-- Left ↔ right picks the note or chord, locked to the key. Up ↕ down sets the filter
-- Spread your other fingers to add reverb and delay
-- Modes: Lead, Bass (acid), Arp, Chords (Pad/Keys/Supersaw/Pluck), Theremin, FX (DJ filter + delay throw)
+**Keys**: strike to play notes, always in key.
+- Left ↔ right picks the note. The upper half plays an octave higher
+- Left hand plays chords, right hand plays single notes. Lift your hand to release held notes
+- Instruments: piano, acoustic and electric guitar, electric bass, violin, cello, flute, saxophone, trumpet, harp, organ, xylophone, harmonium
 
-**Both hands:** pinch and hold to start a riser. Pull apart to build it, let go for an impact on the next bar.
+**Synth**: continuous control.
+- Open your right hand to play, close it to stop. Left ↔ right = pitch, up ↕ down = filter
+- Left hand height sets wobble speed (Wobble bass) or vibrato. Open left hand = more reverb. Moving your hands apart widens the sound
+- Sounds: Supersaw lead, Acid, Wobble bass, Warm pad, Reese bass, Theremin
 
-## Features
-- Scenes: Intro, Groove, Build (4-bar roll + riser + auto-drop), Drop, Break
-- Kits: House, Techno, Trap, Dhol
-- Scales include Bhairav and Dorian (Kafi)
-- 4-bar note looper with overdub
-- Recording to .webm
-- Calibration for your reach
-- Every gesture is quantized to 1/16
+## Sound library (🎛 Sounds)
+- **19 kits:** Acoustic, LinnDrum, CR-78, KPR-77, Roland R-8, Techno, three Breakbeats, Kit 3, Kit 8, Stark, 4-Op FM, Bongos, Cheebacabra 1–2, plus TR-808 style, 909 style, and Dhol & Tabla (synthesized in the browser)
+- Any sound can go on any pad
+- **Upload your own** WAV/MP3 samples. They're saved in your browser
+- **Backing grooves:** House, Techno, Trap, Boom Bap, Bhangra, Reggaeton, Drum & Bass, Afro. They play with your chosen kit. Drop cuts the beat, and it returns on the next bar
+- **4-bar looper** with overdub, plus optional snap to 1/16. **Rec** saves the mix as .webm
 
-## Phone use
-- Open the link in Chrome (Android) or Safari (iPhone). It needs https, so a downloaded file won't get the camera.
-- Put the phone on a stand in landscape, 60–80 cm away, so both hands are free.
-- On iPhone, turn the silent switch off.
-- Use a Bluetooth or aux speaker. The phone speaker loses the bass.
-- To get a fullscreen app icon: Add to Home Screen.
-- After the first online load, it keeps working offline.
+## Tips for reliable tracking
+- **Light your hands well.** In dim light the camera drops below 20 fps and misses strikes. The fps and tracking time are shown bottom-right
+- **Hit setting:** if hits are missed, use "Light touch". If it triggers when you don't mean it to, use "Hard hits"
+- **Calibrate** once: sweep both hands across your comfortable reach for 6 seconds
+- **On a phone:** use a stand, landscape, 60–80 cm away. On iPhone, turn the silent switch off
 
 ## Keyboard
-`1–6` modes · `Z X C V B` scenes · `L` loop · `K` clear loop · `R` record · `Space` play/pause · `P` panic · `F` fullscreen · `H` help
+`1 2 3` modes · `Space` beat · `D` drop · `L` loop · `K` clear loop · `R` record · `P` panic · `H` help · test pads: `A S J U I O`
 
-Built with MediaPipe Hands and Tone.js. The camera feed never leaves your device.
+## Credits
+- Hand tracking: Google MediaPipe Hands. Audio engine: Tone.js
+- Drum samples: Tone.js audio repo, from cwilso/web-audio-samples
+- Instrument samples: nbrosowsky/tonejs-instruments (MIT). Its sources are VSCO2 CE, Karoryfer, University of Iowa MIS and Freesound contributors
+
+The camera video never leaves your device.

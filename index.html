@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Air Synth — Live Hand-Gesture Instrument</title>
+<title>Air Synth — Air Drums, Air Keys & Hand Synth</title>
 <meta name="theme-color" content="#05050a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,82 +16,75 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
 <style>
-  :root{
-    --bg:#05050a; --panel:rgba(12,12,22,.82); --line:rgba(255,255,255,.09);
-    --txt:#ececf4; --mut:#8a8aa3; --L:#22d3ee; --R:#f472b6; --acc:#a3e635; --warn:#fb7185;
-  }
+  :root{--bg:#05050a;--panel:rgba(12,12,22,.86);--line:rgba(255,255,255,.09);--txt:#ececf4;--mut:#8a8aa3;--L:#22d3ee;--R:#f472b6;--acc:#a3e635;--warn:#fb7185}
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Space Grotesk",system-ui,sans-serif;overflow:hidden}
-  #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Space Grotesk",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
   #cam{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
-  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;
-       background:var(--panel);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:5;font-size:13px}
+  #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:9px 14px;background:var(--panel);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:5;font-size:13px}
   #bar.hidden{display:none}
-  .brand{font-weight:700;letter-spacing:.14em;font-size:13px;margin-right:4px}
+  .brand{font-weight:700;letter-spacing:.14em;font-size:13px}
   .brand b{color:var(--R)} .brand i{color:var(--L);font-style:normal}
   .grp{display:flex;align-items:center;gap:6px}
   .lbl{font:600 10px "JetBrains Mono",monospace;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
-  select,button{font:600 12px "Space Grotesk",sans-serif;color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line);
-       border-radius:8px;padding:6px 9px;cursor:pointer;outline:none}
-  select option{background:#111}
+  select,button{font:600 12px "Space Grotesk",sans-serif;color:var(--txt);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer;outline:none}
+  select option,select optgroup{background:#111}
   button:hover,select:hover{border-color:rgba(255,255,255,.25)}
   .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-  .seg button{border:0;border-radius:0;background:transparent;padding:6px 9px;border-right:1px solid var(--line)}
+  .seg button{border:0;border-radius:0;background:transparent;padding:6px 12px;border-right:1px solid var(--line)}
   .seg button:last-child{border-right:0}
   .seg button.on{background:var(--R);color:#0a0a0a}
-  #scenes button.on{background:var(--L)}
   button.live{background:var(--warn);color:#0a0a0a;border-color:var(--warn)}
   button.armed{background:#facc15;color:#0a0a0a;border-color:#facc15}
   button.play{background:var(--acc);color:#0a0a0a;border-color:var(--acc)}
   input[type=range]{accent-color:var(--R);width:90px}
   #bpmVal{font:600 12px "JetBrains Mono",monospace;min-width:28px;display:inline-block}
   .spacer{flex:1}
-  #start{position:fixed;inset:0;display:grid;place-items:center;z-index:20;
-         background:radial-gradient(1200px 600px at 20% 10%,rgba(34,211,238,.16),transparent 60%),radial-gradient(900px 600px at 90% 90%,rgba(244,114,182,.18),transparent 60%),#05050a}
-  .card{max-width:620px;width:calc(100% - 32px);padding:34px 32px;border:1px solid var(--line);border-radius:20px;background:rgba(10,10,18,.85)}
-  .card h1{margin:0 0 6px;font-size:40px;letter-spacing:.06em;line-height:1}
+  #menuBtn{display:none;font-size:16px;padding:6px 12px}
+  .overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:20}
+  #start{background:radial-gradient(1200px 600px at 20% 10%,rgba(34,211,238,.16),transparent 60%),radial-gradient(900px 600px at 90% 90%,rgba(244,114,182,.18),transparent 60%),#05050a}
+  .card{max-width:640px;width:calc(100% - 28px);padding:28px 28px;border:1px solid var(--line);border-radius:20px;background:rgba(10,10,18,.92);max-height:92vh;overflow:auto}
+  .card h1{margin:0 0 6px;font-size:38px;letter-spacing:.06em;line-height:1}
   .card h1 span{background:linear-gradient(90deg,var(--L),var(--R));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .card p{color:var(--mut);margin:8px 0 18px;line-height:1.5}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 22px}
-  .two div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55}
-  .two h4{margin:0 0 6px;font:700 11px "JetBrains Mono",monospace;letter-spacing:.1em}
-  .two .l h4{color:var(--L)} .two .r h4{color:var(--R)}
+  .card p{color:var(--mut);margin:8px 0 14px;line-height:1.5}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 20px}
+  .three div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5}
+  .three h4{margin:0 0 5px;font:700 11px "JetBrains Mono",monospace;letter-spacing:.1em}
   #startBtn{font-size:16px;padding:14px 26px;border-radius:12px;background:linear-gradient(90deg,var(--L),var(--R));color:#05050a;border:0;font-weight:700;letter-spacing:.05em}
   #startBtn:disabled{opacity:.5;cursor:wait}
-  #status{margin-top:14px;font:12px "JetBrains Mono",monospace;color:var(--mut);min-height:16px}
+  #status{margin-top:12px;font:12px "JetBrains Mono",monospace;color:var(--mut);min-height:16px}
   .small{font-size:12px;color:var(--mut)}
-  #help{position:fixed;inset:0;background:rgba(5,5,10,.86);backdrop-filter:blur(6px);display:none;place-items:center;z-index:15}
-  #help.show{display:grid}
-  #help .card{max-width:760px;max-height:88vh;overflow:auto}
-  #help h3{margin:18px 0 6px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.12em}
+  .modal{background:rgba(5,5,10,.86);backdrop-filter:blur(6px);display:none;z-index:15}
+  .modal.show{display:grid}
+  .modal .card{max-width:860px}
+  .modal h3{margin:18px 0 8px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.12em}
   #help ul{margin:0;padding-left:18px;line-height:1.65;font-size:14px}
   kbd{font:600 11px "JetBrains Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:rgba(255,255,255,.05)}
-  #toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);padding:14px 22px;border-radius:14px;background:rgba(10,10,18,.9);
-         border:1px solid var(--line);font:700 18px "Space Grotesk";letter-spacing:.06em;opacity:0;transition:.2s;pointer-events:none;z-index:12}
+  .padgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .pad{border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+  .pad.kick{grid-column:1/-1}
+  .pad b{font-size:12px;letter-spacing:.06em}
+  .pad select{width:100%;font-size:11px}
+  .pad .row{display:flex;gap:6px}
+  .pad .row button{flex:1;padding:5px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button.on{background:var(--R);color:#0a0a0a;border-color:var(--R)}
+  .closeX{float:right}
+  #toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);padding:14px 22px;border-radius:14px;background:rgba(10,10,18,.92);border:1px solid var(--line);font:700 17px "Space Grotesk";letter-spacing:.05em;opacity:0;transition:.2s;pointer-events:none;z-index:30;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  #menuBtn{display:none;font-size:16px;padding:6px 12px}
-  @media (max-width:760px){.two{grid-template-columns:1fr}.card h1{font-size:30px}}
-  @media (max-width:900px), (pointer:coarse) and (max-height:600px){
+  @media (max-width:760px){.three{grid-template-columns:1fr}.card h1{font-size:30px}.padgrid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:980px), (pointer:coarse) and (max-height:600px){
     #bar{flex-wrap:nowrap;gap:8px;padding:calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left))}
     #bar .opt{display:none}
-    #bar.open{flex-wrap:wrap;max-height:75vh;overflow-y:auto}
+    #bar.open{flex-wrap:wrap;max-height:78vh;overflow-y:auto}
     #bar.open .opt{display:flex}
     #bar.open .spacer{display:none}
     #menuBtn{display:block;margin-left:auto}
-    .brand{font-size:11px}
-    .grp.modes{flex:1;min-width:0}
     .grp.modes .lbl{display:none}
-    #modes{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;max-width:100%}
-    #modes::-webkit-scrollbar{display:none}
-    #modes button{white-space:nowrap}
     #bar.open .grp.modes{flex-basis:100%;order:-1}
+    .brand{font-size:11px}
   }
-  @media (pointer:coarse){
-    select,button{padding:9px 12px;font-size:13px}
-    .seg button{padding:9px 11px}
-    input[type=range]{width:130px}
-  }
-  @media (max-width:520px){.brand{display:none}}
+  @media (pointer:coarse){select,button{padding:9px 12px;font-size:13px}.seg button{padding:9px 14px}input[type=range]{width:130px}}
 </style>
 </head>
 <body>
@@ -100,757 +93,538 @@
 
 <header id="bar" class="hidden">
   <div class="brand">AIR<b>·</b><i>SYNTH</i></div>
-  <div class="grp opt"><span class="lbl">Key</span><select id="key"></select><select id="scale"></select></div>
-  <div class="grp opt"><span class="lbl">BPM</span><input type="range" id="bpm" min="70" max="160" step="1"><span id="bpmVal"></span></div>
-  <div class="grp opt"><span class="lbl">Kit</span><select id="kit"></select></div>
   <div class="grp modes"><span class="lbl">Mode</span><div class="seg" id="modes"></div></div>
-  <div class="grp opt"><span class="lbl">Chord sound</span><select id="chordSound"></select></div>
-  <div class="grp opt"><span class="lbl">Scene</span><div class="seg" id="scenes"></div></div>
-  <div class="grp opt"><button id="loopBtn">Loop</button><button id="loopClr" title="Clear loop (K)">✕</button></div>
-  <div class="grp opt"><button id="recBtn">● Rec</button></div>
+  <div class="grp opt"><button id="playBtn">▶ Beat</button><select id="groove" title="Backing groove"></select><button id="dropBtn" title="Drop (D)">Drop</button></div>
+  <div class="grp opt"><span class="lbl">BPM</span><input type="range" id="bpm" min="70" max="180" step="1"><span id="bpmVal"></span></div>
+  <div class="grp opt"><span class="lbl">Kit</span><select id="kit"></select><button id="libBtn">🎛 Sounds</button></div>
+  <div class="grp opt"><span class="lbl">Keys</span><select id="inst"></select></div>
+  <div class="grp opt"><span class="lbl">Synth</span><select id="synth"></select></div>
+  <div class="grp opt"><span class="lbl">Key</span><select id="key"></select><select id="scale"></select></div>
+  <div class="grp opt"><span class="lbl">Hit</span><select id="sens" title="How hard you must strike"></select></div>
+  <div class="grp opt"><button id="loopBtn">Loop</button><button id="loopClr" title="Clear loop (K)">✕</button><button id="snapBtn" title="Snap looped hits to 1/16">Snap: on</button><button id="recBtn">● Rec</button></div>
   <div class="spacer"></div>
-  <div class="grp opt">
-    <button id="quantBtn" title="Snap gestures to the 1/16 grid">Quantize: on</button>
-    <button id="calBtn" title="Map your reach">Calibrate</button>
-    <button id="panicBtn" title="Stop all notes (P)">Panic</button>
-    <button id="fsBtn" title="Fullscreen (F)">⛶</button>
-    <button id="helpBtn" title="Help (H)">?</button>
-  </div>
+  <div class="grp opt"><button id="calBtn">Calibrate</button><button id="panicBtn">Panic</button><button id="fsBtn" title="Fullscreen">⛶</button><button id="helpBtn">?</button></div>
   <button id="menuBtn" aria-label="Menu">☰</button>
 </header>
 
-<div id="start">
+<div id="start" class="overlay">
   <div class="card">
     <h1><span>AIR SYNTH</span></h1>
-    <p>Play beats and synths live with your hands. Left hand runs the drums, right hand plays the instrument. Everything stays locked to the key and the beat.</p>
-    <div class="two">
-      <div class="l"><h4>LEFT HAND · BEATS</h4>1–5 fingers = drum layers<br>Fist = drop · open = slam back<br>Pinch + up/down = drum filter</div>
-      <div class="r"><h4>RIGHT HAND · SYNTH</h4>Pinch thumb + index = play<br>Left ↔ right = note · up ↕ down = filter<br>Spread other fingers = reverb/delay</div>
+    <p>Hit the air like a drum kit, play any instrument by striking notes, or shape a synth with your hands.</p>
+    <div class="three">
+      <div><h4 style="color:var(--L)">DRUMS</h4>Strike down into a pad: kick, snare, hats, toms, crash. Harder hit = louder.</div>
+      <div><h4 style="color:var(--R)">KEYS</h4>Strike to play notes on piano, guitar, violin, sax, harmonium and more. Lift your hand to release.</div>
+      <div><h4 style="color:var(--acc)">SYNTH</h4>Open right hand = sound, left↔right = pitch, up↕down = filter. Left hand = wobble/vibrato.</div>
     </div>
     <button id="startBtn">START</button>
     <div id="status"></div>
-    <p class="small" style="margin-top:16px">Works on a laptop (Chrome) or phone. On a phone, put it on a stand about 60–80 cm away, landscape, so both hands are free. On iPhone, turn the silent switch off. Use good light on your hands. The camera feed stays on your device and is never uploaded.</p>
+    <p class="small" style="margin-top:14px">Laptop (Chrome) gives the lowest delay. On a phone, use a stand in landscape, 60–80 cm away. Light your hands well: in dim light the camera slows down and misses strikes. Camera video stays on your device.</p>
   </div>
 </div>
 
-<div id="help"><div class="card">
-  <h1 style="font-size:26px"><span>HOW TO PLAY</span></h1>
-  <h3 style="color:var(--L)">LEFT HAND — BEATS</h3>
+<div id="lib" class="overlay modal"><div class="card">
+  <button class="closeX" data-close="lib">Done</button>
+  <h1 style="font-size:24px"><span>SOUND LIBRARY</span></h1>
+  <h3>LOAD A FULL KIT</h3><div class="chips" id="kitChips"></div>
+  <h3>DRUM PADS — pick any sound for any pad, or upload your own</h3><div class="padgrid" id="padGrid"></div>
+  <h3>KEYS INSTRUMENT</h3><div class="chips" id="instChips"></div>
+  <h3>SYNTH SOUND</h3><div class="chips" id="synChips"></div>
+  <p class="small">Uploaded samples (WAV/MP3) are saved in this browser and show up under "My samples" in every pad.</p>
+  <input type="file" id="fileIn" accept="audio/*" hidden>
+</div></div>
+
+<div id="help" class="overlay modal"><div class="card">
+  <button class="closeX" data-close="help">Got it</button>
+  <h1 style="font-size:24px"><span>HOW TO PLAY</span></h1>
+  <h3 style="color:var(--L)">DRUMS</h3>
   <ul>
-    <li>Hold up <b>1–5 fingers</b> to set drum layers: kick → clap → hats → percussion → full groove. Changes land on the next beat.</li>
-    <li><b>Fist</b> = DROP. The beat cuts and the mix goes muffled. <b>Open your hand</b> and the beat slams back on the next bar with an impact.</li>
-    <li><b>Pinch + move up/down</b> sweeps a filter over the drums. It stays where you let go.</li>
+    <li>Strike <b>downward</b> fast, like hitting a drum with a stick, and stop sharply. The pad under your hand sounds the moment your hand stops.</li>
+    <li>Top row: Crash · Tom 1 · Tom 2 · Ride. Middle row: Hi-hat · Snare · Clap · Open hat. Bottom strip: <b>Kick</b>.</li>
+    <li>Harder strike = louder hit. Both hands drum. Change sounds in <b>🎛 Sounds</b>. If it misses hits, set <b>Hit</b> to "Light touch".</li>
   </ul>
-  <h3 style="color:var(--R)">RIGHT HAND — INSTRUMENT</h3>
+  <h3 style="color:var(--R)">KEYS</h3>
   <ul>
-    <li><b>Pinch thumb + index</b> to play. Left ↔ right picks the note or chord (always in key). Up ↕ down sets the filter.</li>
-    <li>While pinching, <b>spread your other fingers</b> to add reverb and delay. Curl them to keep it dry.</li>
-    <li><b>Lead</b> mono lead with glide · <b>Bass</b> acid bass · <b>Arp</b> rolling arpeggio, spread fingers = more octaves · <b>Chords</b> diatonic chords · <b>Theremin</b> continuous pitch · <b>FX</b> DJ filter: down = low-pass, up = high-pass, right = delay throw.</li>
+    <li>Strike down to play. Left ↔ right = note (always in key). Upper half = one octave higher.</li>
+    <li>Your <b>left hand plays chords</b>, your right plays single notes. Lift your hand up to release held notes (violin, organ, harmonium, sax).</li>
   </ul>
-  <h3 style="color:var(--acc)">BOTH HANDS</h3>
+  <h3 style="color:var(--acc)">SYNTH</h3>
   <ul>
-    <li><b>Pinch with both hands and hold</b> to start a RISER. Pull your hands apart to build it. Let go and the impact lands on the next bar.</li>
+    <li><b>Open right hand</b> = sound on, <b>close it</b> = sound off. Left ↔ right = pitch, up ↕ down = filter.</li>
+    <li><b>Left hand</b> height = wobble speed (Wobble bass) or vibrato. Open left hand = more reverb. Hands further apart = wider, fatter sound.</li>
   </ul>
-  <h3>SCENES · LOOPER · REC</h3>
+  <h3>BEAT · LOOP · REC</h3>
   <ul>
-    <li><b>Intro</b> filtered, 2 layers max · <b>Groove</b> full · <b>Build</b> 4-bar snare roll and riser, then auto-drop · <b>Drop</b> everything in · <b>Break</b> drums out.</li>
-    <li><b>Loop</b>: press once and it records 4 bars of your playing from the next bar, then loops it. Press again to overdub another pass. ✕ clears it.</li>
-    <li><b>Rec</b> records the master output and downloads a .webm audio file when you stop.</li>
-    <li><b>Calibrate</b>: move both hands across your full comfortable reach for 6 seconds.</li>
+    <li><b>▶ Beat</b> plays a backing groove using your current kit. <b>Drop</b> cuts it, and it slams back on the next bar.</li>
+    <li><b>Loop</b>: records 4 bars of your drum/keys hits from the next bar, then loops it. Press again to overdub. ✕ clears. With <b>Snap</b> on, looped hits are tightened to 1/16.</li>
+    <li><b>Rec</b> saves the whole mix as audio. <b>Calibrate</b>: sweep both hands across your reach for 6 s.</li>
   </ul>
   <h3>KEYBOARD</h3>
-  <ul>
-    <li><kbd>1</kbd>–<kbd>6</kbd> modes · <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd> scenes · <kbd>L</kbd> loop/overdub · <kbd>K</kbd> clear loop · <kbd>R</kbd> record · <kbd>Space</kbd> play/pause · <kbd>P</kbd> panic · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help</li>
-  </ul>
-  <p style="margin-top:18px"><button id="helpClose">Got it</button></p>
+  <ul><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> modes · <kbd>Space</kbd> beat on/off · <kbd>D</kbd> drop · <kbd>L</kbd> loop · <kbd>K</kbd> clear loop · <kbd>R</kbd> record · <kbd>P</kbd> panic · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help · test pads without camera: <kbd>A</kbd><kbd>S</kbd><kbd>J</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd></li></ul>
 </div></div>
 
 <div id="toast"></div>
 
 <script type="module">
 import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-
 const WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
-/* ================= device profile ================= */
+/* ================= basics ================= */
 const IS_MOBILE = (matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 900) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const GLOW = IS_MOBILE ? 0 : 1;   // canvas blur is expensive on phones
-
-/* ================= helpers ================= */
 const $ = s => document.querySelector(s);
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mod = (n, m) => ((n % m) + m) % m;
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("gs_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("gs_" + k, JSON.stringify(v)); } catch (e) {} }
+  get(k, d) { try { const v = localStorage.getItem("as_" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("as_" + k, JSON.stringify(v)); } catch (e) {} }
 };
 let toastT;
-function toast(msg, color) {
-  const t = $("#toast"); t.textContent = msg; t.style.color = color || "var(--txt)";
-  t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 900);
-}
+function toast(msg, color) { const t = $("#toast"); t.textContent = msg; t.style.color = color || "var(--txt)"; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1000); }
 
 /* ================= music theory ================= */
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
-const SCALES = {
-  "Minor": [0,2,3,5,7,8,10],
-  "Major": [0,2,4,5,7,9,11],
-  "Dorian (Kafi)": [0,2,3,5,7,9,10],
-  "Phrygian": [0,1,3,5,7,8,10],
-  "Harmonic Minor": [0,2,3,5,7,8,11],
-  "Bhairav": [0,1,4,5,7,8,11],
-  "Pentatonic Minor": [0,3,5,7,10],
-  "Pentatonic Major": [0,2,4,7,9]
-};
+const SCALES = { "Minor":[0,2,3,5,7,8,10], "Major":[0,2,4,5,7,9,11], "Dorian (Kafi)":[0,2,3,5,7,9,10], "Phrygian":[0,1,3,5,7,8,10], "Harmonic Minor":[0,2,3,5,7,8,11], "Bhairav":[0,1,4,5,7,8,11], "Pentatonic Minor":[0,3,5,7,10], "Pentatonic Major":[0,2,4,7,9], "Chromatic":[0,1,2,3,4,5,6,7,8,9,10,11] };
 const SC = () => SCALES[state.scale];
-function scaleMidi(deg, oct) {
-  const s = SC(), n = s.length;
-  return 12 * (oct + 1) + state.key + s[mod(deg, n)] + 12 * Math.floor(deg / n);
-}
+const scaleMidi = (deg, oct) => { const s = SC(), n = s.length; return 12 * (oct + 1) + state.key + s[mod(deg, n)] + 12 * Math.floor(deg / n); };
 const mname = m => Tone.Frequency(m, "midi").toNote();
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-const noteName = m => NOTE_NAMES[mod(m, 12)] + (Math.floor(m / 12) - 1);
-function nearestScaleMidi(raw) {
-  let best = 0, bd = 1e9;
-  for (let d = -8; d < 30; d++) { const m = scaleMidi(d, 4); const dd = Math.abs(m - raw); if (dd < bd) { bd = dd; best = m; } }
-  return best;
-}
-function chordNotes(zone, oct, sev) {
-  const degs = [zone, zone + 2, zone + 4]; if (sev) degs.push(zone + 6);
-  return degs.map(d => scaleMidi(d, oct));
-}
-function chordName(zone) {
-  const n = chordNotes(zone, 3, false), i3 = n[1] - n[0], i5 = n[2] - n[0];
-  const q = (i3 === 4 && i5 === 7) ? "" : (i3 === 3 && i5 === 7) ? "m" : (i3 === 3 && i5 === 6) ? "°" : (i3 === 4 && i5 === 8) ? "+" : "sus";
-  return NOTE_NAMES[mod(n[0], 12)] + q;
+const noteName = m => NOTE_NAMES[mod(Math.round(m), 12)] + (Math.floor(Math.round(m) / 12) - 1);
+function nearestScaleMidi(raw, oct) { let best = 0, bd = 1e9; for (let d = -10; d < 40; d++) { const m = scaleMidi(d, oct); const dd = Math.abs(m - raw); if (dd < bd) { bd = dd; best = m; } } return best; }
+const chordNotes = (deg, oct) => [deg, deg + 2, deg + 4].map(d => scaleMidi(d, oct));
+
+/* ================= sound library ================= */
+const DRUM_KITS = [["acoustic-kit","Acoustic"],["LINN","LinnDrum"],["CR78","CR-78"],["KPR77","KPR-77"],["R8","Roland R-8"],["Techno","Techno"],["breakbeat8","Breakbeat 8"],["breakbeat9","Breakbeat 9"],["breakbeat13","Breakbeat 13"],["Kit3","Kit 3"],["Kit8","Kit 8"],["Stark","Stark"],["4OP-FM","4-Op FM"],["Bongos","Bongos"],["TheCheebacabra1","Cheebacabra 1"],["TheCheebacabra2","Cheebacabra 2"]];
+const KIT_FILES = [["kick","Kick"],["snare","Snare"],["hihat","Hi-hat"],["tom1","Tom 1"],["tom2","Tom 2"],["tom3","Tom 3"]];
+const SOUNDS = new Map();   // id -> {name, group}
+const SYN = {
+  "808kick":  { name: "808 Kick", group: "Synth drums", dur: 1.5, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.09, octaves: 4, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 1.3, sustain: 0, release: 0.1 } }).toDestination().triggerAttackRelease(44, 0.1, 0); } },
+  "909kick":  { name: "909 Kick", group: "Synth drums", dur: 0.7, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.035, octaves: 6, envelope: { attack: 0.001, decay: 0.45, sustain: 0, release: 0.05 } }).toDestination().triggerAttackRelease(52, 0.1, 0); const f = new Tone.Filter({ context: c,  type: "highpass", frequency: 3000 }).toDestination(); new Tone.NoiseSynth({ context: c,  volume: -10, envelope: { attack: 0.001, decay: 0.012, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "808snare": { name: "808 Snare", group: "Synth drums", dur: 0.45, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.01, octaves: 1.5, volume: -6, envelope: { attack: 0.001, decay: 0.14, sustain: 0 } }).toDestination().triggerAttackRelease(190, 0.05, 0); const f = new Tone.Filter({ context: c,  type: "highpass", frequency: 1500 }).toDestination(); new Tone.NoiseSynth({ context: c,  volume: -4, envelope: { attack: 0.001, decay: 0.22, sustain: 0 } }).connect(f).triggerAttackRelease(0.05, 0); } },
+  "clap":     { name: "Clap", group: "Synth drums", dur: 0.5, fn: c => { const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 1200, Q: 1.2 }).toDestination(); [0, 0.011, 0.022].forEach((t, i) => new Tone.NoiseSynth({ context: c,  noise: { type: "pink" }, envelope: { attack: 0.001, decay: i < 2 ? 0.012 : 0.2, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, t)); } },
+  "snap":     { name: "Finger snap", group: "Synth drums", dur: 0.2, fn: c => { const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 2500, Q: 3 }).toDestination(); new Tone.NoiseSynth({ context: c,  envelope: { attack: 0.001, decay: 0.05, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "chh":      { name: "Closed hat", group: "Synth drums", dur: 0.2, fn: c => { const f = new Tone.Filter({ context: c,  type: "highpass", frequency: 8000 }).toDestination(); new Tone.NoiseSynth({ context: c,  envelope: { attack: 0.001, decay: 0.045, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "ohh":      { name: "Open hat", group: "Synth drums", dur: 0.7, fn: c => { const f = new Tone.Filter({ context: c,  type: "highpass", frequency: 7000 }).toDestination(); new Tone.NoiseSynth({ context: c,  envelope: { attack: 0.002, decay: 0.5, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "crash":    { name: "Crash", group: "Synth drums", dur: 2.5, fn: c => { const f = new Tone.Filter({ context: c,  type: "highpass", frequency: 3500 }).toDestination(); new Tone.NoiseSynth({ context: c,  volume: -4, envelope: { attack: 0.001, decay: 2.2, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); new Tone.MetalSynth({ context: c,  volume: -14, harmonicity: 5.1, modulationIndex: 40, resonance: 6000, octaves: 1.5, envelope: { attack: 0.001, decay: 2, release: 0.5 } }).toDestination().triggerAttackRelease(300, 0.1, 0); } },
+  "ride":     { name: "Ride", group: "Synth drums", dur: 1.6, fn: c => { new Tone.MetalSynth({ context: c,  volume: -8, harmonicity: 3.1, modulationIndex: 16, resonance: 7000, octaves: 1, envelope: { attack: 0.001, decay: 1.4, release: 0.3 } }).toDestination().triggerAttackRelease(500, 0.05, 0); } },
+  "cowbell":  { name: "Cowbell", group: "Synth drums", dur: 0.4, fn: c => { const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 1500, Q: 1 }).toDestination(); [562, 845].forEach(fr => new Tone.Synth({ context: c,  oscillator: { type: "square" }, envelope: { attack: 0.001, decay: 0.3, sustain: 0, release: 0.05 } }).connect(f).triggerAttackRelease(fr, 0.1, 0)); } },
+  "rim":      { name: "Rimshot", group: "Synth drums", dur: 0.2, fn: c => { new Tone.Synth({ context: c,  oscillator: { type: "triangle" }, envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 } }).toDestination().triggerAttackRelease(1700, 0.02, 0); const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 4000 }).toDestination(); new Tone.NoiseSynth({ context: c,  envelope: { attack: 0.001, decay: 0.012, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "shaker":   { name: "Shaker", group: "Synth drums", dur: 0.2, fn: c => { const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 6500, Q: 1 }).toDestination(); new Tone.NoiseSynth({ context: c,  volume: -4, envelope: { attack: 0.015, decay: 0.08, sustain: 0 } }).connect(f).triggerAttackRelease(0.02, 0); } },
+  "tomLo":    { name: "Low tom", group: "Synth drums", dur: 0.6, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.05, octaves: 2, envelope: { attack: 0.001, decay: 0.45, sustain: 0 } }).toDestination().triggerAttackRelease(80, 0.1, 0); } },
+  "tomMid":   { name: "Mid tom", group: "Synth drums", dur: 0.5, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.05, octaves: 2, envelope: { attack: 0.001, decay: 0.4, sustain: 0 } }).toDestination().triggerAttackRelease(120, 0.1, 0); } },
+  "tomHi":    { name: "High tom", group: "Synth drums", dur: 0.45, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.05, octaves: 2, envelope: { attack: 0.001, decay: 0.35, sustain: 0 } }).toDestination().triggerAttackRelease(170, 0.1, 0); } },
+  "dagga":    { name: "Dhol (dagga, low)", group: "Indian", dur: 0.7, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.06, octaves: 2.5, envelope: { attack: 0.001, decay: 0.55, sustain: 0 } }).toDestination().triggerAttackRelease(70, 0.1, 0); } },
+  "tilli":    { name: "Dhol (tilli, high)", group: "Indian", dur: 0.25, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.004, octaves: 1.2, volume: -4, envelope: { attack: 0.001, decay: 0.1, sustain: 0 } }).toDestination().triggerAttackRelease(330, 0.05, 0); const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 2800, Q: 1.2 }).toDestination(); new Tone.NoiseSynth({ context: c,  volume: -8, envelope: { attack: 0.001, decay: 0.03, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "tablaNa":  { name: "Tabla (na)", group: "Indian", dur: 0.5, fn: c => { new Tone.Synth({ context: c,  oscillator: { type: "custom", partials: [1, 0.5, 0.3, 0.2] }, envelope: { attack: 0.001, decay: 0.35, sustain: 0, release: 0.1 } }).toDestination().triggerAttackRelease(587, 0.05, 0); const f = new Tone.Filter({ context: c,  type: "bandpass", frequency: 3000 }).toDestination(); new Tone.NoiseSynth({ context: c,  volume: -12, envelope: { attack: 0.001, decay: 0.015, sustain: 0 } }).connect(f).triggerAttackRelease(0.01, 0); } },
+  "tablaGe":  { name: "Tabla (ge, bass)", group: "Indian", dur: 0.8, fn: c => { new Tone.MembraneSynth({ context: c,  pitchDecay: 0.2, octaves: 1.5, envelope: { attack: 0.001, decay: 0.6, sustain: 0 } }).toDestination().triggerAttackRelease(90, 0.1, 0); } }
+};
+DRUM_KITS.forEach(([dir, name]) => KIT_FILES.forEach(([f, fn]) => SOUNDS.set(`k:${dir}:${f}`, { name: `${name} · ${fn}`, group: name })));
+for (const k in SYN) SOUNDS.set(`s:${k}`, { name: SYN[k].name, group: SYN[k].group });
+
+/* user samples in IndexedDB */
+const idb = { db: null,
+  open() { return new Promise(res => { try { const r = indexedDB.open("airsynth", 1); r.onupgradeneeded = () => r.result.createObjectStore("samples"); r.onsuccess = () => { this.db = r.result; res(true); }; r.onerror = () => res(false); } catch (e) { res(false); } }); },
+  tx(mode) { return this.db.transaction("samples", mode).objectStore("samples"); },
+  put(id, val) { return new Promise(res => { try { const q = this.tx("readwrite").put(val, id); q.onsuccess = () => res(true); q.onerror = () => res(false); } catch (e) { res(false); } }); },
+  get(id) { return new Promise(res => { try { const q = this.tx("readonly").get(id); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } }); },
+  all() { return new Promise(res => { try { const out = []; const q = this.tx("readonly").openCursor(); q.onsuccess = () => { const c = q.result; if (c) { out.push([c.key, c.value.name]); c.continue(); } else res(out); }; q.onerror = () => res(out); } catch (e) { res([]); } }); }
+};
+
+const bufCache = new Map(), ready = new Map();
+/* render synth drums in a private offline context (never swaps Tone's global context) */
+async function renderSyn(d) { const c = new Tone.OfflineContext(1, d.dur, 44100); d.fn(c); const b = await c.render(); return b.get(); }
+function getBuffer(id) {
+  if (bufCache.has(id)) return bufCache.get(id);
+  let p;
+  if (id.startsWith("k:")) { const [, dir, f] = id.split(":"); p = fetch(`samples/drums/${dir}/${f}.mp3`).then(r => { if (!r.ok) throw new Error("load"); return r.arrayBuffer(); }).then(ab => Tone.getContext().decodeAudioData(ab)); }
+  else if (id.startsWith("s:")) { const d = SYN[id.slice(2)]; p = d ? renderSyn(d) : Promise.reject(new Error("unknown")); }
+  else if (id.startsWith("u:")) p = idb.get(id).then(v => { if (!v) throw new Error("missing"); return Tone.getContext().decodeAudioData(v.data.slice(0)); });
+  else p = Promise.reject(new Error("unknown"));
+  p = p.then(b => { ready.set(id, b); return b; }).catch(e => { bufCache.delete(id); throw e; });
+  bufCache.set(id, p); return p;
 }
 
-/* ================= drum kits (16-step, x=hit o=ghost) ================= */
-const KITS = {
-  "House":  { swing: 0.08, duck: 0.45, layers: [
-    { kick: "x...x...x...x..." },
-    { clap: "....x.......x..." },
-    { ohh:  "..x...x...x...x." },
-    { shk:  "oxoxoxoxoxoxoxox", perc: "...x.....x..x..." },
-    { chh:  "x.o.x.o.x.o.x.o.", ride: "x...x...x...x...", kick: "x...x...x...x.o." } ] },
-  "Techno": { swing: 0, duck: 0.5, layers: [
-    { kick: "x...x...x...x..." },
-    { chh:  "..x...x...x...x." },
-    { clap: "....x.......x..." },
-    { ride: "x.x.x.x.x.x.x.x.", perc: "..o..o....o..o.." },
-    { shk:  "oxoxoxoxoxoxoxox", perc: "x..x..x..x..x.x.", kick: "x...x...x...x..o" } ] },
-  "Trap":   { swing: 0, duck: 0.3, layers: [
-    { k808: "x......x..x....." },
-    { snare:"........x.......", clap: "........x......." },
-    { chh:  "x.x.x.x.x.x.x.x." },
-    { chh:  "x.x.x.xxx.x.xxxx", ohh: "..............x." },
-    { perc: "...o.....o...o..", k808: "x......x..x...x.", snare: "........x......o" } ] },
-  "Dhol":   { swing: 0.12, duck: 0.35, layers: [
-    { dagga:"x.....x.x......." },
-    { tilli:"...x.x.x...x.x.x", slap: "...x.......x...." },
-    { kick: "x...x...x...x..." },
-    { shk:  "oxoxoxoxoxoxoxox" },
-    { clap: "....x.......x...", dagga: "x.....x.x.....o.", perc: "..o.......o....." } ] }
-};
-const patCache = {};
-function getPattern(kit, L) {
-  const k = kit + L; if (patCache[k]) return patCache[k];
-  const out = {};
-  KITS[kit].layers.slice(0, L).forEach(layer => {
-    for (const v in layer) {
-      if (!out[v]) out[v] = new Array(16).fill(0);
-      [...layer[v]].forEach((c, i) => { const vel = c === "x" ? 1 : c === "o" ? 0.5 : 0; out[v][i] = Math.max(out[v][i], vel); });
-    }
-  });
-  return (patCache[k] = out);
+/* ================= pads, kits, grooves ================= */
+const PADS = [
+  { role: "crash", label: "CRASH" }, { role: "tom1", label: "TOM 1" }, { role: "tom2", label: "TOM 2" }, { role: "ride", label: "RIDE" },
+  { role: "chh", label: "HI-HAT" }, { role: "snare", label: "SNARE" }, { role: "clap", label: "CLAP" }, { role: "ohh", label: "OPEN HAT" },
+  { role: "kick", label: "KICK" }
+];
+const KITS = [["808", "TR-808 style (synth)"], ["909", "909 style (hybrid)"], ["dhol", "Dhol & Tabla (synth)"], ...DRUM_KITS.map(([d, n]) => ["k:" + d, n])];
+function kitMap(k) {
+  if (k === "808") return { kick: "s:808kick", snare: "s:808snare", clap: "s:clap", chh: "s:chh", ohh: "s:ohh", tom1: "s:tomMid", tom2: "s:tomHi", crash: "s:crash", ride: "s:cowbell" };
+  if (k === "909") return { kick: "s:909kick", snare: "k:Techno:snare", clap: "s:clap", chh: "k:Techno:hihat", ohh: "s:ohh", tom1: "k:Techno:tom1", tom2: "k:Techno:tom2", crash: "s:crash", ride: "s:ride" };
+  if (k === "dhol") return { kick: "s:dagga", snare: "s:tilli", clap: "s:clap", chh: "s:shaker", ohh: "s:ohh", tom1: "s:tablaNa", tom2: "s:tablaGe", crash: "s:crash", ride: "s:cowbell" };
+  const d = k.slice(2);
+  return { kick: `k:${d}:kick`, snare: `k:${d}:snare`, chh: `k:${d}:hihat`, tom1: `k:${d}:tom1`, tom2: `k:${d}:tom2`, clap: "s:clap", ohh: "s:ohh", crash: "s:crash", ride: "s:ride" };
 }
+const GROOVES = {
+  "House":     { bpm: 124, swing: 0.06, p: { kick: "x...x...x...x...", clap: "....x.......x...", chh: "o.o.o.o.o.o.o.o.", ohh: "..x...x...x...x." } },
+  "Techno":    { bpm: 130, swing: 0,    p: { kick: "x...x...x...x...", chh: "..x...x...x...x.", clap: "....x.......x...", ride: "o.o.o.o.o.o.o.o." } },
+  "Trap":      { bpm: 140, swing: 0,    p: { kick: "x......x..x.....", snare: "........x.......", clap: "........x.......", chh: "x.x.x.x.xxx.x.xx" } },
+  "Boom Bap":  { bpm: 90,  swing: 0.12, p: { kick: "x......x.x......", snare: "....x.......x...", chh: "x.x.x.x.x.x.x.x." } },
+  "Bhangra":   { bpm: 105, swing: 0.1,  p: { kick: "x.....x.x.......", tom1: "...x.x.x...x.x.x", clap: "....x.......x...", chh: "oxoxoxoxoxoxoxox" } },
+  "Reggaeton": { bpm: 95,  swing: 0,    p: { kick: "x...x...x...x...", snare: "...x..x....x..x.", chh: "x.x.x.x.x.x.x.x." } },
+  "Drum & Bass": { bpm: 172, swing: 0,  p: { kick: "x.........x.....", snare: "....x.......x...", chh: "x.x.x.x.x.x.x.x." } },
+  "Afro":      { bpm: 108, swing: 0.08, p: { kick: "x..x......x..x..", snare: "....x.......x..o", chh: "x.xxx.xxx.xxx.xx", tom2: "..o...o....o.o.." } }
+};
+const grooveSteps = {};
+function groovePat(name) {
+  if (grooveSteps[name]) return grooveSteps[name];
+  const out = {}; const p = GROOVES[name].p;
+  for (const r in p) out[r] = [...p[r]].map(c => c === "x" ? 1 : c === "o" ? 0.5 : 0);
+  return (grooveSteps[name] = out);
+}
+
+/* keys instruments */
+const INST_NOTES = {"piano":["E2","Gs2","C3","E3","Gs3","C4","E4","Gs4","C5","E5","Gs5","C6","E6","Gs6","C7"],"guitar-acoustic":["E2","Gs2","C3","E3","Gs3","C4","E4","Gs4","C5"],"guitar-electric":["E2","A2","Ds3","A3","Ds4","A4","Ds5","A5"],"bass-electric":["E1","As1","E2","As2","E3","As3","E4","As4"],"violin":["G3","C4","E4","A4","E5","A5","E6","A6"],"cello":["E2","Gs2","C3","E3","Gs3","C4","E4","Gs4","C5"],"flute":["C4","E4","A4","E5","A5","E6","A6"],"saxophone":["Cs3","F3","As3","D4","Fs4","As4","D5","Fs5"],"trumpet":["F3","A3","Ds4","G4","D5","A5"],"harp":["F2","A2","E3","B3","F4","A4","E5","B5","F6","A6"],"organ":["Fs2","C3","Fs3","C4","Fs4","C5","Fs5","C6"],"xylophone":["G4","C5","G5","C6","G6","C7"],"harmonium":["E2","Gs2","C3","E3","Gs3","C4","E4","Gs4","C5"]};
+const INSTRUMENTS = [["piano","Piano",3],["guitar-acoustic","Acoustic guitar",3],["guitar-electric","Electric guitar",3],["bass-electric","Electric bass",1],["violin","Violin",4],["cello","Cello",2],["flute","Flute",4],["saxophone","Saxophone",3],["trumpet","Trumpet",3],["harp","Harp",3],["organ","Organ",3],["xylophone","Xylophone",5],["harmonium","Harmonium",3]];
+const SUSTAIN = new Set(["violin","cello","flute","saxophone","trumpet","organ","harmonium"]);
+const SYNTHS = [["supersaw","Supersaw lead"],["acid","Acid"],["wobble","Wobble bass"],["pad","Warm pad"],["reese","Reese bass"],["theremin","Theremin"]];
+const SENS = [["light","Light touch",3.2],["normal","Normal",4.6],["hard","Hard hits",6.5]];
 
 /* ================= state ================= */
-const MODES = [["lead","Lead"],["bass","Bass"],["arp","Arp"],["chords","Chords"],["theremin","Theremin"],["fx","FX"]];
-const SCENES = ["Intro","Groove","Build","Drop","Break"];
-const CHORD_SOUNDS = ["Pad","Keys","Supersaw","Pluck"];
+const MODES = [["drums","Drums"],["keys","Keys"],["synth","Synth"]];
 const state = {
-  key: store.get("key", 2), scale: store.get("scale", "Minor"), bpm: store.get("bpm", 122),
-  kit: store.get("kit", "House"), chordSound: store.get("chordSound", "Pad"), quant: store.get("quant", true),
-  mode: "lead", scene: "Groove", cap: 5,
-  fingerLayers: 0, pendingLayers: null,
-  dropped: false, dropPending: false, undropPending: false,
-  build: null, buildPending: false, impactPending: false,
-  riser: { cand: 0, on: false, since: 0, amt: 0, stopPending: false },
-  fxActive: false, started: false, recOn: false
+  mode: store.get("mode", "drums"), key: store.get("key", 2), scale: store.get("scale", "Minor"), bpm: store.get("bpm", 124),
+  groove: store.get("groove", "House"), beatOn: false, dropped: false, undropPending: false, dropPending: false,
+  kit: store.get("kit", "k:acoustic-kit"), pads: store.get("pads", null), inst: store.get("inst", "piano"), synth: store.get("synth", "supersaw"),
+  sens: store.get("sens", "normal"), snap: store.get("snap", true), recOn: false, started: false
 };
 if (!SCALES[state.scale]) state.scale = "Minor";
-if (!KITS[state.kit]) state.kit = "House";
-const DEFAULT_CAL = { R: { x0: .52, x1: .96, y0: .14, y1: .84 }, L: { x0: .04, x1: .48, y0: .14, y1: .84 } };
-let cal = store.get("cal", DEFAULT_CAL);
-const ui = { step: -1, bar: 0, drumF: 20000, flash: 0, flashTxt: "", fps: 0 };
+if (!GROOVES[state.groove]) state.groove = "House";
+if (!INST_NOTES[state.inst]) state.inst = "piano";
+if (!KITS.find(k => k[0] === state.kit)) state.kit = "k:acoustic-kit";
+if (!state.pads || typeof state.pads !== "object") state.pads = kitMap(state.kit);
+const DEFAULT_CAL = { x0: .06, x1: .94, y0: .14, y1: .90 };
+let cal = store.get("cal2", DEFAULT_CAL);
+const ui = { step: -1, bar: 0, fps: 0, inf: 0, flash: 0, flashTxt: "", flashCol: "#fff" };
+const padFx = {};     // role -> {t, v}
+const hitRings = [];  // {x,y,t,col,v}
 
-/* ================= audio engine ================= */
-const A = {}, D = {};
+/* ================= audio graph ================= */
+const A = {};
 function buildAudio() {
   const master = new Tone.Limiter(-1).toDestination();
   A.recorder = new Tone.Recorder(); master.connect(A.recorder);
-  const comp = new Tone.Compressor({ threshold: -14, ratio: 3, attack: 0.008, release: 0.12 }).connect(master);
-  const eq = new Tone.EQ3({ low: 1.5, mid: 0, high: 1 }).connect(comp);
-  A.djHP = new Tone.Filter({ type: "highpass", frequency: 20, rolloff: -24, Q: 0.8 }).connect(eq);
-  A.djLP = new Tone.Filter({ type: "lowpass", frequency: 20000, rolloff: -24, Q: 0.8 }).connect(A.djHP);
-  A.mix = A.djLP;
-  A.reverb = new Tone.Reverb({ decay: 4.5, preDelay: 0.02, wet: 1 }).connect(A.mix);
-  A.delay = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.35, wet: 1 }).connect(A.mix);
-  A.revSend = new Tone.Gain(0.15).connect(A.reverb);
-  A.dlySend = new Tone.Gain(0.08).connect(A.delay);
-  // drums
-  A.drumMute = new Tone.Gain(1).connect(A.mix);
-  const drumRev = new Tone.Gain(0.06).connect(A.reverb); A.drumMute.connect(drumRev);
-  A.drumFilter = new Tone.Filter({ type: "lowpass", frequency: 20000, rolloff: -24, Q: 1 }).connect(A.drumMute);
+  const comp = new Tone.Compressor({ threshold: -14, ratio: 3, attack: 0.006, release: 0.12 }).connect(master);
+  A.mix = new Tone.Gain(1).connect(comp);
+  A.reverb = new Tone.Reverb({ decay: 3.5, preDelay: 0.015, wet: 1 }).connect(A.mix);
+  A.delay = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.3, wet: 1 }).connect(A.mix);
+  A.revSend = new Tone.Gain(0.12).connect(A.reverb);
+  A.dlySend = new Tone.Gain(0.0).connect(A.delay);
+  A.drumFilter = new Tone.Filter({ type: "lowpass", frequency: 20000, rolloff: -24 }).connect(A.mix);
   A.drumBus = new Tone.Gain(0.9).connect(A.drumFilter);
-  // instruments → sidechain gain → mix + sends
+  const dRev = new Tone.Gain(0.05).connect(A.reverb); A.drumFilter.connect(dRev);
   A.side = new Tone.Gain(1).connect(A.mix); A.side.connect(A.revSend); A.side.connect(A.dlySend);
-  A.instBus = new Tone.Gain(0.85).connect(A.side);
-  buildDrums();
-  A.voices = { lead: makeLead(), bass: makeBass(), arp: makeArp(), chords: makeChord(state.chordSound) };
-  A.loopVoices = { lead: makeLead(), bass: makeBass(), arp: makeArp(), chords: makeChord(state.chordSound) };
-  buildTheremin(); buildRiser(); buildImpact();
+  A.keysBus = new Tone.Gain(0.9).connect(A.side);
+  A.synBus = new Tone.Gain(0.8).connect(A.side);
+  A.click = new Tone.MembraneSynth({ volume: -10, pitchDecay: 0.005, octaves: 1, envelope: { attack: 0.001, decay: 0.05, sustain: 0 } }).connect(A.mix);
+  buildSynth();
 }
-const outFilter = opts => new Tone.Filter(opts).connect(A.instBus);
-function makeLead() {
-  const f = outFilter({ type: "lowpass", frequency: 2400, Q: 1.5, rolloff: -24 });
-  const s = new Tone.MonoSynth({ volume: -11, portamento: 0.035,
-    oscillator: { type: "fatsawtooth", count: 3, spread: 22 },
-    envelope: { attack: 0.006, decay: 0.25, sustain: 0.65, release: 0.28 },
-    filter: { type: "lowpass", Q: 1, rolloff: -12 },
-    filterEnvelope: { attack: 0.004, decay: 0.35, sustain: 0.55, release: 0.35, baseFrequency: 500, octaves: 3.2 } }).connect(f);
-  return { s, f, mono: true };
-}
-function makeBass() {
-  const f = outFilter({ type: "lowpass", frequency: 900, Q: 2.5, rolloff: -24 });
-  const dist = new Tone.Distortion({ distortion: 0.3, wet: 0.35 }).connect(f);
-  const s = new Tone.MonoSynth({ volume: -9, portamento: 0.03,
-    oscillator: { type: "sawtooth" },
-    envelope: { attack: 0.002, decay: 0.22, sustain: 0.45, release: 0.12 },
-    filter: { type: "lowpass", Q: 6, rolloff: -24 },
-    filterEnvelope: { attack: 0.002, decay: 0.2, sustain: 0.25, release: 0.12, baseFrequency: 140, octaves: 4.2 } }).connect(dist);
-  return { s, f, dist, mono: true };
-}
-function makeArp() {
-  const f = outFilter({ type: "lowpass", frequency: 3000, Q: 1, rolloff: -12 });
-  const s = new Tone.PolySynth(Tone.Synth, { volume: -12,
-    oscillator: { type: "fattriangle", count: 2, spread: 12 },
-    envelope: { attack: 0.002, decay: 0.22, sustain: 0.08, release: 0.35 } }).connect(f);
-  s.maxPolyphony = 24;
-  return { s, f };
-}
-const SAL = { C3:"C3.mp3","D#3":"Ds3.mp3","F#3":"Fs3.mp3",A3:"A3.mp3",C4:"C4.mp3","D#4":"Ds4.mp3","F#4":"Fs4.mp3",A4:"A4.mp3",C5:"C5.mp3","D#5":"Ds5.mp3","F#5":"Fs5.mp3",A5:"A5.mp3" };
-function makeKeys(f) {
-  const fm = new Tone.PolySynth(Tone.FMSynth, { volume: -13, harmonicity: 3, modulationIndex: 6,
-    envelope: { attack: 0.004, decay: 1.2, sustain: 0.25, release: 1.2 },
-    modulationEnvelope: { attack: 0.002, decay: 0.4, sustain: 0.1, release: 0.6 } }).connect(f);
-  fm.maxPolyphony = 24;
-  let smp = null;
-  try { smp = new Tone.Sampler({ urls: SAL, baseUrl: "https://tonejs.github.io/audio/salamander/", release: 1.2, volume: -5, onerror: () => {} }).connect(f); } catch (e) { smp = null; }
-  const ok = () => smp && smp.loaded;
-  return {
-    triggerAttack: (n, t, v) => (ok() ? smp : fm).triggerAttack(n, t, v),
-    triggerRelease: (n, t) => { fm.triggerRelease(n, t); if (ok()) { try { smp.triggerRelease(n, t); } catch (e) {} } },
-    triggerAttackRelease: (n, d, t, v) => (ok() ? smp : fm).triggerAttackRelease(n, d, t, v),
-    releaseAll: t => { fm.releaseAll(t); if (ok()) { try { smp.releaseAll(t); } catch (e) {} } },
-    dispose: () => { fm.dispose(); if (smp) smp.dispose(); }
-  };
-}
-function makeChord(sound) {
-  const f = outFilter({ type: "lowpass", frequency: 4000, Q: 0.8, rolloff: -12 });
-  let s;
-  if (sound === "Keys") s = makeKeys(f);
-  else {
-    const P = {
-      Pad:      { volume: -17, oscillator: { type: "fatsawtooth", count: 3, spread: 35 }, envelope: { attack: 0.35, decay: 0.6, sustain: 0.85, release: 1.6 } },
-      Supersaw: { volume: -16, oscillator: { type: "fatsawtooth", count: 5, spread: 45 }, envelope: { attack: 0.01, decay: 0.3, sustain: 0.75, release: 0.45 } },
-      Pluck:    { volume: -11, oscillator: { type: "fatsquare", count: 2, spread: 10 }, envelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.4 } }
-    }[sound] || {};
-    s = new Tone.PolySynth(Tone.Synth, P).connect(f); s.maxPolyphony = 24;
-  }
-  return { s, f, sound };
-}
-function rebuildChordVoices() {
-  for (const set of [A.voices, A.loopVoices]) {
-    const old = set.chords; try { old.s.releaseAll(); } catch (e) {}
-    setTimeout(() => { try { old.s.dispose(); old.f.dispose(); } catch (e) {} }, 2500);
-    set.chords = makeChord(state.chordSound);
-  }
-}
-function ns(opts, filt) { const fl = new Tone.Filter(filt).connect(A.drumBus); return new Tone.NoiseSynth(opts).connect(fl); }
-function buildDrums() {
-  D.kick = new Tone.MembraneSynth({ volume: -3, pitchDecay: 0.045, octaves: 6, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.42, sustain: 0, release: 0.1 } }).connect(A.drumBus);
-  const d808 = new Tone.Distortion({ distortion: 0.2, wet: 0.35 }).connect(A.drumBus);
-  D.k808 = new Tone.MembraneSynth({ volume: -4, pitchDecay: 0.07, octaves: 3.5, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 1.3, sustain: 0, release: 0.3 } }).connect(d808);
-  D.snareN = ns({ volume: -11, noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.17, sustain: 0, release: 0.05 } }, { type: "highpass", frequency: 1400 });
-  D.snareB = new Tone.MembraneSynth({ volume: -14, pitchDecay: 0.01, octaves: 2, envelope: { attack: 0.001, decay: 0.11, sustain: 0, release: 0.05 } }).connect(A.drumBus);
-  const clapF = { type: "bandpass", frequency: 1300, Q: 1.4 };
-  D.clapA = ns({ volume: -10, noise: { type: "pink" }, envelope: { attack: 0.001, decay: 0.015, sustain: 0, release: 0.01 } }, clapF);
-  D.clapB = ns({ volume: -10, noise: { type: "pink" }, envelope: { attack: 0.001, decay: 0.015, sustain: 0, release: 0.01 } }, clapF);
-  D.clapC = ns({ volume: -8,  noise: { type: "pink" }, envelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.08 } }, clapF);
-  D.chh = ns({ volume: -17, noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 } }, { type: "highpass", frequency: 7500 });
-  D.ohh = ns({ volume: -19, noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.3, sustain: 0, release: 0.15 } }, { type: "highpass", frequency: 6500 });
-  D.shk = ns({ volume: -23, noise: { type: "white" }, envelope: { attack: 0.006, decay: 0.05, sustain: 0, release: 0.02 } }, { type: "bandpass", frequency: 6500, Q: 1 });
-  D.ride = ns({ volume: -26, noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.7, sustain: 0, release: 0.3 } }, { type: "bandpass", frequency: 9000, Q: 0.7 });
-  D.perc = new Tone.MembraneSynth({ volume: -15, pitchDecay: 0.008, octaves: 2, envelope: { attack: 0.001, decay: 0.09, sustain: 0, release: 0.05 } }).connect(A.drumBus);
-  D.dagga = new Tone.MembraneSynth({ volume: -3, pitchDecay: 0.06, octaves: 2.5, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.1 } }).connect(A.drumBus);
-  D.tilli = new Tone.MembraneSynth({ volume: -9, pitchDecay: 0.004, octaves: 1.2, envelope: { attack: 0.001, decay: 0.08, sustain: 0, release: 0.05 } }).connect(A.drumBus);
-  D.slap = ns({ volume: -15, noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.035, sustain: 0, release: 0.02 } }, { type: "bandpass", frequency: 2800, Q: 1.2 });
-  D.roll = ns({ volume: -10, noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.05 } }, { type: "bandpass", frequency: 2200, Q: 0.9 });
-}
-const rootHz = oct => mtof(12 * (oct + 1) + state.key);
 function duck(t) {
-  const d = KITS[state.kit].duck, g = A.side.gain;
-  try { g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(1 - d, t + 0.01); g.linearRampToValueAtTime(1, t + 0.2); } catch (e) {}
+  const g = A.side.gain;
+  try { g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0.6, t + 0.01); g.linearRampToValueAtTime(1, t + 0.18); } catch (e) {}
 }
-const V = {
-  kick:  (t, v) => { D.kick.triggerAttackRelease(rootHz(1), 0.2, t, v); duck(t); },
-  k808:  (t, v) => { D.k808.triggerAttackRelease(rootHz(1), 0.9, t, v); duck(t); },
-  snare: (t, v) => { D.snareN.triggerAttackRelease(0.06, t, v); D.snareB.triggerAttackRelease(180, 0.08, t, v); },
-  clap:  (t, v) => { D.clapA.triggerAttackRelease(0.02, t, v * 0.8); D.clapB.triggerAttackRelease(0.02, t + 0.012, v * 0.9); D.clapC.triggerAttackRelease(0.06, t + 0.024, v); },
-  chh:   (t, v) => D.chh.triggerAttackRelease(0.03, t, v),
-  ohh:   (t, v) => D.ohh.triggerAttackRelease(0.15, t, v),
-  shk:   (t, v) => D.shk.triggerAttackRelease(0.03, t, v),
-  ride:  (t, v) => D.ride.triggerAttackRelease(0.2, t, v),
-  perc:  (t, v) => D.perc.triggerAttackRelease(rootHz(4), 0.05, t, v),
-  dagga: (t, v) => { D.dagga.triggerAttackRelease(rootHz(2), 0.3, t, v); duck(t); },
-  tilli: (t, v) => D.tilli.triggerAttackRelease(mtof(12 * 5 + state.key + 7), 0.05, t, v),
-  slap:  (t, v) => D.slap.triggerAttackRelease(0.02, t, v)
+let lastOhh = null;
+function playPad(role, vel = 1, time) {
+  const id = state.pads[role]; const buf = ready.get(id);
+  if (!buf) { getBuffer(id).catch(() => {}); return; }
+  const ctx = Tone.getContext(); const now = ctx.currentTime; const t = time === undefined ? now : Math.max(time, now);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.016;
+  const g = ctx.createGain(); g.gain.value = 0.12 + 0.88 * Math.pow(vel, 1.4);
+  src.connect(g); Tone.connect(g, A.drumBus); src.start(t);
+  src.onended = () => { try { g.disconnect(); } catch (e) {} };
+  if (role === "chh" && lastOhh) { try { lastOhh.gain.setTargetAtTime(0, t, 0.015); } catch (e) {} lastOhh = null; }
+  if (role === "ohh") lastOhh = g;
+  if (role === "kick") duck(t);
+  const fx = () => { padFx[role] = { t: performance.now(), v: vel }; };
+  if (t - now > 0.02) Tone.Draw.schedule(fx, t); else fx();
+}
+function prefetchPads() { return Promise.all(Object.values(state.pads).map(id => getBuffer(id).catch(() => null))); }
+
+/* keys samplers */
+const samplers = {};
+function getSampler(name) {
+  if (samplers[name]) return samplers[name];
+  const urls = {}; INST_NOTES[name].forEach(n => { urls[n.replace("s", "#")] = n + ".mp3"; });
+  const s = new Tone.Sampler({ urls, baseUrl: `samples/inst/${name}/`, release: SUSTAIN.has(name) ? 0.5 : 1.2, attack: 0, onload: () => { if (name === state.inst && state.mode === "keys") toast(INSTRUMENTS.find(i => i[0] === name)[1].toUpperCase() + " READY", "var(--R)"); }, onerror: () => toast("Couldn't load " + name, "var(--warn)") }).connect(A.keysBus);
+  return (samplers[name] = s);
+}
+const instBase = name => (INSTRUMENTS.find(i => i[0] === name) || [0, 0, 3])[2];
+
+/* continuous synth */
+function buildSynth() {
+  const S = A.sy = {};
+  S.amp = new Tone.Gain(0).connect(A.synBus);
+  S.vib = new Tone.Vibrato({ frequency: 5.5, depth: 0 }).connect(S.amp);
+  S.filt = new Tone.Filter({ type: "lowpass", frequency: 1200, Q: 2, rolloff: -24 }).connect(S.vib);
+  S.dist = new Tone.Distortion({ distortion: 0.5, wet: 0 }).connect(S.filt);
+  S.osc = new Tone.OmniOscillator({ type: "fatsawtooth", count: 3, spread: 30, frequency: 220 }).connect(S.dist);
+  S.sub = new Tone.Oscillator({ type: "sine", frequency: 110, volume: -40 }).connect(S.dist);
+  S.lfo = new Tone.LFO({ frequency: "8n", min: 120, max: 2000 });
+  S.osc.start(); S.sub.start(); S.lfo.start();
+  S.lfoOn = false; applySynth(state.synth);
+}
+const SYN_P = {
+  supersaw: { type: "fatsawtooth", count: 5, spread: 35, sub: -40, dist: 0,   Q: 1.5, oct: 4, glide: 0.05, att: 0.02, lvl: 0.45 },
+  acid:     { type: "sawtooth",                          sub: -40, dist: 0.4, Q: 11,  oct: 2, glide: 0.04, att: 0.005, lvl: 0.5 },
+  wobble:   { type: "fatsquare",   count: 2, spread: 15, sub: -6,  dist: 0.5, Q: 7,   oct: 1, glide: 0.03, att: 0.01, lvl: 0.55, lfo: true },
+  pad:      { type: "fattriangle", count: 4, spread: 50, sub: -40, dist: 0,   Q: 0.8, oct: 3, glide: 0.12, att: 0.35, lvl: 0.5 },
+  reese:    { type: "fatsawtooth", count: 2, spread: 25, sub: -8,  dist: 0.2, Q: 3,   oct: 1, glide: 0.08, att: 0.03, lvl: 0.5 },
+  theremin: { type: "sine",                              sub: -40, dist: 0,   Q: 0.5, oct: 4, glide: 0.03, att: 0.05, lvl: 0.5, free: true }
 };
-function buildTheremin() {
-  A.thF = new Tone.Filter({ type: "lowpass", frequency: 3000, Q: 0.7 }).connect(A.instBus);
-  A.thG = new Tone.Gain(0).connect(A.thF);
-  A.thVib = new Tone.Vibrato({ frequency: 5.5, depth: 0.05 }).connect(A.thG);
-  A.thOsc = new Tone.Oscillator({ type: "custom", partials: [1, 0.32, 0.12], frequency: 440, volume: -4 }).connect(A.thVib);
-  A.thOsc.start();
+function applySynth(name) {
+  const S = A.sy, P = SYN_P[name]; if (!S || !P) return;
+  try {
+    S.osc.type = P.type; if (P.count) { S.osc.count = P.count; S.osc.spread = P.spread; }
+    S.sub.volume.rampTo(P.sub, 0.1); S.dist.wet.rampTo(P.dist, 0.1); S.filt.Q.rampTo(P.Q, 0.1);
+    if (P.lfo && !S.lfoOn) { S.lfo.connect(S.filt.frequency); S.lfoOn = true; }
+    if (!P.lfo && S.lfoOn) { S.lfo.disconnect(); S.lfoOn = false; S.filt.frequency.cancelScheduledValues(Tone.now()); S.filt.frequency.value = 1500; }
+    S.vib.depth.rampTo(name === "theremin" ? 0.12 : 0, 0.2);
+  } catch (e) { console.warn(e); }
 }
-function buildRiser() {
-  A.rf = new Tone.Filter({ type: "bandpass", frequency: 400, Q: 1.5 });
-  A.rg = new Tone.Gain(0); A.rf.connect(A.rg); A.rg.connect(A.mix); A.rg.connect(A.revSend);
-  A.rNoise = new Tone.Noise("white").connect(A.rf);
-  A.rOsc = new Tone.Oscillator({ type: "sawtooth", frequency: 110, volume: -12 }).connect(A.rf);
-  A.rNoise.start(); A.rOsc.start();
-}
-function buildImpact() {
-  A.impK = new Tone.MembraneSynth({ volume: -2, pitchDecay: 0.3, octaves: 7, envelope: { attack: 0.001, decay: 1.4, sustain: 0, release: 0.5 } });
-  A.impK.connect(A.mix); A.impK.connect(A.revSend);
-  const hp = new Tone.Filter({ type: "highpass", frequency: 3000 }); hp.connect(A.mix); hp.connect(A.revSend);
-  A.impC = new Tone.NoiseSynth({ volume: -15, noise: { type: "white" }, envelope: { attack: 0.001, decay: 1.8, sustain: 0, release: 0.5 } }).connect(hp);
-}
-function doImpact(t) {
-  try { A.impK.triggerAttackRelease(rootHz(1), 1, t, 1); A.impC.triggerAttackRelease(1.2, t, 0.9); } catch (e) {}
-  Tone.Draw.schedule(() => flash("IMPACT", "var(--acc)"), t);
-}
-function flash(txt, color) { ui.flash = performance.now(); ui.flashTxt = txt; ui.flashColor = color; }
 
 /* throttled param setter */
 const pCache = new Map();
-function setP(param, v, rt = 0.05, key) {
-  const k = key || param; const last = pCache.get(k);
+function setP(key, param, v, rt = 0.05) {
+  const last = pCache.get(key);
   if (last !== undefined && Math.abs(v - last) <= Math.max(Math.abs(last) * 0.008, 1e-4)) return;
-  pCache.set(k, v);
-  try { param.rampTo(v, rt); } catch (e) {}
+  pCache.set(key, v); try { param.rampTo(v, rt); } catch (e) {}
 }
-function forgetP(key) { pCache.delete(key); }
 
-/* ================= transport / timing ================= */
+/* ================= transport, groove, looper ================= */
 const ppq16 = () => Tone.Transport.PPQ / 4;
 const stepAt = t => Math.round(Tone.Transport.getTicksAtTime(t) / ppq16());
-const lastT = {};
-function qt(key) {
-  const now = Tone.now();
-  let t = (Tone.Transport.state === "started" && state.quant) ? Tone.Transport.nextSubdivision("16n") : now + 0.005;
-  if (!(t > now)) t = now + 0.005;
-  if (lastT[key] !== undefined && t <= lastT[key]) t = lastT[key] + 0.004;
-  lastT[key] = t; return t;
-}
-function applyKit() {
-  Tone.Transport.swing = KITS[state.kit].swing;
-  Tone.Transport.swingSubdivision = "16n";
-}
 function tick(time) {
   const abs = stepAt(time), step = mod(abs, 16), bar = Math.floor(abs / 16);
-  if (step % 4 === 0) {
-    if (state.pendingLayers !== null) { state.fingerLayers = state.pendingLayers; state.pendingLayers = null; }
-    if (state.dropPending) { state.dropPending = false; doDrop(time); }
+  if (step === 0 && state.undropPending) { state.undropPending = false; state.dropped = false; A.drumFilter.frequency.rampTo(20000, 0.02, time); playPad("crash", 0.9, time); }
+  if (step % 4 === 0 && state.dropPending) { state.dropPending = false; state.dropped = true; A.drumFilter.frequency.rampTo(500, 0.25, time); }
+  if (state.beatOn && !state.dropped) {
+    const pat = groovePat(state.groove);
+    for (const r in pat) { const v = pat[r][step]; if (v) playPad(r, v * 0.85, time); }
+  } else if (!state.beatOn && (loop.state === "armed" || isRec()) && step % 4 === 0) {
+    try { A.click.triggerAttackRelease(step === 0 ? 1800 : 1200, 0.03, time, step === 0 ? 1 : 0.6); } catch (e) {}
   }
-  if (step === 0) {
-    if (state.undropPending) { state.undropPending = false; doUndrop(time); }
-    if (state.riser.stopPending) { state.riser.stopPending = false; riserRelease(time); doImpact(time); }
-    if (state.impactPending) { state.impactPending = false; doImpact(time); }
-    if (state.buildPending) { state.buildPending = false; startBuild(bar, time); }
-    else if (state.build && bar >= state.build.startBar + 4) endBuild(time);
-  }
-  const L = Math.min(state.fingerLayers, state.cap);
-  if (!state.dropped && L > 0) {
-    const pat = getPattern(state.kit, L);
-    for (const v in pat) { const vel = pat[v][step]; if (vel > 0) { try { V[v](time, vel); } catch (e) {} } }
-  }
-  if (state.build) {
-    const bi = bar - state.build.startBar, dens = [4, 2, 1, 1][bi] || 1;
-    if (bi >= 0 && bi < 4 && step % dens === 0) { try { D.roll.triggerAttackRelease(0.05, time, 0.25 + 0.75 * (bi * 16 + step) / 64); } catch (e) {} }
-  }
-  arpTick(time, abs);
   loopTick(time, abs);
   Tone.Draw.schedule(() => { ui.step = step; ui.bar = bar; }, time);
 }
-function doDrop(t) {
-  state.dropped = true;
-  A.drumMute.gain.rampTo(0, 0.02, t);
-  if (!state.fxActive) A.djLP.frequency.rampTo(450, 0.3, t);
-  A.revSend.gain.rampTo(0.45, 0.3, t); forgetP(A.revSend.gain);
-  Tone.Draw.schedule(() => flash("DROP", "var(--warn)"), t);
-}
-function doUndrop(t) {
-  state.dropped = false;
-  A.drumMute.gain.rampTo(1, 0.005, t);
-  if (!state.fxActive) A.djLP.frequency.rampTo(20000, 0.02, t);
-  A.revSend.gain.rampTo(0.15, 0.2, t); forgetP(A.revSend.gain);
-  doImpact(t);
-}
-function startBuild(bar, t) {
-  state.build = { startBar: bar };
-  const dur = Tone.Time("1m").toSeconds() * 4;
-  const g = A.rg.gain, f = A.rf.frequency, o = A.rOsc.frequency, hp = A.djHP.frequency;
-  [g, f, o, hp].forEach(p => p.cancelScheduledValues(t));
-  g.setValueAtTime(0.02, t); g.linearRampToValueAtTime(0.4, t + dur);
-  f.setValueAtTime(300, t); f.exponentialRampToValueAtTime(8000, t + dur);
-  o.setValueAtTime(110, t); o.exponentialRampToValueAtTime(880, t + dur);
-  hp.setValueAtTime(20, t); hp.exponentialRampToValueAtTime(700, t + dur);
-  forgetP(A.djHP.frequency);
-}
-function endBuild(t) {
-  state.build = null;
-  riserRelease(t);
-  A.djHP.frequency.cancelScheduledValues(t); A.djHP.frequency.setValueAtTime(20, t);
-  doImpact(t);
-  state.cap = 5; state.fingerLayers = 5; state.pendingLayers = null;
-  Tone.Draw.schedule(() => { state.scene = "Drop"; refreshUI(); }, t);
-}
-
-/* ================= riser ================= */
-function riserUpdate(a) {
-  setP(A.rg.gain, a * 0.4, 0.05, "rg");
-  setP(A.rf.frequency, 300 * Math.pow(2, a * 5), 0.05, "rf");
-  setP(A.rOsc.frequency, 110 * Math.pow(2, a * 3), 0.05, "ro");
-}
-function riserRelease(t) {
-  t = t || Tone.now();
-  try { A.rg.gain.cancelScheduledValues(t); A.rg.gain.rampTo(0, 0.08, t); } catch (e) {}
-  forgetP("rg"); forgetP("rf"); forgetP("ro");
-}
-
-/* ================= arp ================= */
-const arp = { notes: null, i: 0, oct: 1 };
-function arpTick(time) {
-  if (!arp.notes || !arp.notes.length) return;
-  const up = []; for (let o = 0; o < arp.oct; o++) for (const n of arp.notes) up.push(n + 12 * o);
-  const seq = up.length > 2 ? up.concat(up.slice(1, -1).reverse()) : up;
-  const m = seq[arp.i % seq.length]; arp.i++;
-  try { A.voices.arp.s.triggerAttackRelease(mname(m), "16n", time, arp.i % 4 === 1 ? 0.95 : 0.65); } catch (e) {}
-  capShot("arp", [m], time, 1);
-}
-
-/* ================= looper (note events, 4 bars) ================= */
-const loop = { state: "idle", len: 64, start: 0, recEnd: 0, events: [], pend: {} };
-const isRecLoop = () => loop.state === "rec" || loop.state === "od";
+const loop = { state: "idle", lenSteps: 64, startAbs: 0, odStart: 0, events: [], pend: {} };
+const isRec = () => loop.state === "rec" || loop.state === "od";
+const loopTicks = () => loop.lenSteps * ppq16();
 function loopToggle() {
   const s = loop.state;
-  if (s === "idle") { loop.events = []; loop.pend = {}; loop.state = "armed"; toast("LOOP ARMED · next bar", "#facc15"); }
+  if (s === "idle") { loop.events = []; loop.pend = {}; loop.state = "armed"; toast("LOOP ARMED · starts next bar", "#facc15"); }
   else if (s === "armed") loop.state = "idle";
   else if (s === "play") { loop.state = "odarm"; toast("OVERDUB ARMED", "#facc15"); }
   else if (s === "odarm") loop.state = "play";
   refreshUI();
 }
-function loopClear() {
-  loop.state = "idle"; loop.events = []; loop.pend = {};
-  for (const k in A.loopVoices) { try { const v = A.loopVoices[k]; v.mono ? v.s.triggerRelease() : v.s.releaseAll(); } catch (e) {} }
-  toast("LOOP CLEARED"); refreshUI();
-}
+function loopClear() { loop.state = "idle"; loop.events = []; loop.pend = {}; toast("LOOP CLEARED"); refreshUI(); }
 function loopTick(time, abs) {
-  if (loop.state === "armed" && mod(abs, 16) === 0) { loop.state = "rec"; loop.start = abs; loop.recEnd = abs + loop.len; Tone.Draw.schedule(refreshUI, time); }
-  if (loop.state === "odarm" && mod(abs - loop.start, loop.len) === 0) { loop.state = "od"; loop.recEnd = abs + loop.len; Tone.Draw.schedule(refreshUI, time); }
-  if (isRecLoop() && abs >= loop.recEnd) {
-    for (const k in loop.pend) closeCap(k, abs);
-    loop.state = "play"; Tone.Draw.schedule(refreshUI, time);
+  if (loop.state === "armed" && mod(abs, 16) === 0) { loop.state = "rec"; loop.startAbs = abs; Tone.Draw.schedule(refreshUI, time); return; }
+  if (loop.state === "idle" || loop.state === "armed") return;
+  if (mod(abs - loop.startAbs, loop.lenSteps) !== 0) return;
+  if (loop.state === "rec" && abs > loop.startAbs) loop.state = "play";
+  if (loop.state === "od" && abs >= loop.odStart + loop.lenSteps) loop.state = "play";
+  if (loop.state === "odarm") { loop.state = "od"; loop.odStart = abs; }
+  Tone.Draw.schedule(refreshUI, time);
+  if (loop.state === "play" || loop.state === "od") {
+    for (const ev of loop.events) {
+      const t = time + Tone.Ticks(ev.tick).toSeconds();
+      if (ev.type === "pad") playPad(ev.role, ev.vel, t);
+      else { try { getSampler(ev.inst).triggerAttackRelease(ev.notes.map(mname), Math.max(0.08, Tone.Ticks(ev.dur).toSeconds()), t, ev.vel); } catch (e) {} }
+    }
   }
-  if (loop.state === "play" || loop.state === "od" || loop.state === "odarm") {
-    const rel = mod(abs - loop.start, loop.len);
-    for (const ev of loop.events) if (ev.step === rel) playEv(ev, time);
-  }
 }
-function playEv(ev, time) {
-  const v = A.loopVoices[ev.inst]; if (!v) return;
-  const d = ev.dur * Tone.Time("16n").toSeconds() * 0.97;
-  try { v.s.triggerAttackRelease(v.mono ? mname(ev.notes[0]) : ev.notes.map(mname), d, time, 0.8); } catch (e) {}
+function loopPos() {
+  const tk = Tone.Transport.getTicksAtTime(Tone.immediate());
+  let rel = mod(tk - loop.startAbs * ppq16(), loopTicks());
+  if (state.snap) rel = mod(Math.round(rel / ppq16()) * ppq16(), loopTicks());
+  return { rel, abs: tk };
 }
-function capOn(inst, notes, t) {
-  if (!isRecLoop()) return;
-  if (loop.pend[inst]) capOff(inst, t);
-  const a = stepAt(t); loop.pend[inst] = { notes, abs: a, step: mod(a - loop.start, loop.len) };
-}
-function closeCap(inst, absEnd) {
-  const p = loop.pend[inst]; if (!p) return; delete loop.pend[inst];
-  if (loop.events.length < 600) loop.events.push({ inst, notes: p.notes, step: p.step, dur: clamp(absEnd - p.abs, 1, loop.len) });
-}
-function capOff(inst, t) { if (loop.pend[inst]) closeCap(inst, stepAt(t)); }
-function capShot(inst, notes, t, dur) {
-  if (!isRecLoop() || loop.events.length >= 600) return;
-  loop.events.push({ inst, notes, step: mod(stepAt(t) - loop.start, loop.len), dur });
+function capPad(role, vel) { if (!isRec() || loop.events.length > 800) return; loop.events.push({ type: "pad", role, vel, tick: loopPos().rel }); }
+function capNoteOn(handId, inst, notes, vel) { if (!isRec()) return; const p = loopPos(); loop.pend[handId] = { inst, notes, vel, tick: p.rel, abs: p.abs }; }
+function capNoteOff(handId) {
+  const p = loop.pend[handId]; if (!p) return; delete loop.pend[handId];
+  if (loop.events.length > 800) return;
+  const dur = clamp(Tone.Transport.getTicksAtTime(Tone.immediate()) - p.abs, ppq16(), loopTicks());
+  loop.events.push({ type: "note", inst: p.inst, notes: p.notes, vel: p.vel, tick: p.tick, dur });
 }
 
 /* ================= hand tracking ================= */
 class OneEuro {
-  constructor(minCut = 1.6, beta = 3.0, dCut = 1.0) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.reset(); }
+  constructor(minCut = 1.8, beta = 3.5, dCut = 1.0) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.reset(); }
   reset() { this.x = null; this.dx = 0; this.t = null; }
   a(cut, dt) { const tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / dt); }
   filter(v, t) {
     if (this.t === null) { this.t = t; this.x = v; return v; }
     const dt = Math.max((t - this.t) / 1000, 1e-3); this.t = t;
-    const dv = (v - this.x) / dt;
-    this.dx = this.dx + this.a(this.dCut, dt) * (dv - this.dx);
-    const cut = this.minCut + this.beta * Math.abs(this.dx);
-    this.x = this.x + this.a(cut, dt) * (v - this.x);
+    this.dx += this.a(this.dCut, dt) * ((v - this.x) / dt - this.dx);
+    this.x += this.a(this.minCut + this.beta * Math.abs(this.dx), dt) * (v - this.x);
     return this.x;
   }
 }
-function makeHand(id) {
-  return { id, present: false, lastSeen: -1e9, lm: null, raw0: { x: .5, y: .5 },
-    f: Array.from({ length: 21 }, () => [new OneEuro(), new OneEuro()]),
-    size: .1, pinchRaw: 1, pinch: false, open: 0, fingers: -1, fCand: -1, fSince: 0, pp: { x: .5, y: .5 }, trail: [] };
-}
+const makeHand = id => ({ id, present: false, lastSeen: -1e9, lm: null, raw: null, raw0: { x: .5, y: .5 },
+  f: Array.from({ length: 21 }, () => [new OneEuro(), new OneEuro()]), size: .1, open: 0, gate: false,
+  sPrev: null, sT: 0, sv: 0, sState: "idle", sPeak: 0, sCool: 0, held: null, trail: [] });
 const hands = { L: makeHand("L"), R: makeHand("R") };
-const TIPS = [[8, 6], [12, 10], [16, 14], [20, 18]];
 
 function processHands(res, now) {
   const det = (res.landmarks || []).map(l => l.map(p => ({ x: 1 - p.x, y: p.y })));
   const assign = {};
   if (det.length >= 2) {
-    const a = det[0], b = det[1], HL = hands.L, HR = hands.R;
-    const recent = h => h.present || now - h.lastSeen < 500;
-    if (recent(HL) && recent(HR)) {   // hand lock: keep identities by nearest previous position
+    const a = det[0], b = det[1], HL = hands.L, HR = hands.R, recent = h => h.present || now - h.lastSeen < 500;
+    if (recent(HL) && recent(HR)) {
       const c1 = dist(a[0], HL.raw0) + dist(b[0], HR.raw0), c2 = dist(b[0], HL.raw0) + dist(a[0], HR.raw0);
       if (c1 <= c2) { assign.L = a; assign.R = b; } else { assign.L = b; assign.R = a; }
     } else if (a[0].x <= b[0].x) { assign.L = a; assign.R = b; } else { assign.L = b; assign.R = a; }
   } else if (det.length === 1) {
     const d = det[0], w = d[0]; let best = null, bd = 1e9;
     for (const id of ["L", "R"]) { const h = hands[id]; if (h.present || now - h.lastSeen < 500) { const dd = dist(h.raw0, w); if (dd < bd) { bd = dd; best = id; } } }
-    if (!best || bd > 0.22) best = w.x < 0.5 ? "L" : "R";
+    if (!best || bd > 0.25) best = w.x < 0.5 ? "L" : "R";
     assign[best] = d;
   }
   for (const id of ["L", "R"]) if (assign[id]) updateHand(hands[id], assign[id], now);
 }
 function updateHand(h, lm, now) {
-  if (!h.present && now - h.lastSeen > 400) { h.f.forEach(p => { p[0].reset(); p[1].reset(); }); h.fingers = -1; h.fCand = -1; h.pinch = false; }
-  h.raw0 = { x: lm[0].x, y: lm[0].y };
+  if (!h.present && now - h.lastSeen > 400) { h.f.forEach(p => { p[0].reset(); p[1].reset(); }); h.sPrev = null; h.sState = "idle"; }
+  h.raw = lm; h.raw0 = { x: lm[0].x, y: lm[0].y };
   const s = lm.map((p, i) => ({ x: h.f[i][0].filter(p.x, now), y: h.f[i][1].filter(p.y, now) }));
   h.lm = s;
-  const W = s[0];
-  h.size = Math.max(dist(W, s[9]), 0.02);
-  h.pinchRaw = dist(s[4], s[8]) / h.size;
-  const idxUp = dist(s[8], W) > dist(s[5], W) * 1.15;                 // index not curled into a fist
-  h.pinchOk = idxUp;
-  h.pinch = idxUp && (h.pinch ? h.pinchRaw < 0.5 : h.pinchRaw < 0.3);  // hysteresis
-  h.pp = { x: (s[4].x + s[8].x) / 2, y: (s[4].y + s[8].y) / 2 };
-  let four = 0; for (const [tip, pip] of TIPS) if (dist(s[tip], W) > dist(s[pip], W) * 1.12) four++;
-  const thumb = dist(s[4], s[17]) > dist(s[3], s[17]) * 1.08 && dist(s[4], s[5]) / h.size > 0.45;
-  const raw = four === 0 ? 0 : Math.min(5, four + (thumb ? 1 : 0));
-  let spread = 0; for (const t of [12, 16, 20]) spread += dist(s[t], W) / h.size;
-  h.open = clamp((spread / 3 - 1.0) / 0.9);
-  const need = raw === 0 ? 220 : 130;                                  // hold time
-  if (raw !== h.fCand) { h.fCand = raw; h.fSince = now; }
-  else if (now - h.fSince > need && h.fingers !== raw) { h.fingers = raw; onFingers(h, raw); }
-  if (h.pinch) { h.trail.push({ x: h.pp.x, y: h.pp.y, t: now }); }
-  h.trail = h.trail.filter(p => now - p.t < 450);
+  h.size = Math.max(dist(lm[0], lm[9]), 0.03);
+  let spread = 0; for (const t of [8, 12, 16, 20]) spread += dist(s[t], s[0]) / Math.max(dist(s[0], s[9]), 0.03);
+  h.open = clamp((spread / 4 - 1.05) / 0.8);
+  h.gate = h.gate ? h.open > 0.28 : h.open > 0.5;
   h.present = true; h.lastSeen = now;
+  const hit = strike(h, now);
+  if (hit) onHit(h, hit);
+  if (h.held && (h.sv < -2.2 || now - h.held.t > (SUSTAIN.has(h.held.inst) ? 4000 : 1800))) releaseHeld(h);
+}
+/* strike detector: raw (unsmoothed) palm point, speed in hand-lengths per second */
+function strike(h, now) {
+  const p = { x: (h.raw[9].x + h.raw[5].x + h.raw[13].x) / 3, y: (h.raw[9].y + h.raw[5].y + h.raw[13].y) / 3 };
+  const dt = (now - h.sT) / 1000; h.sT = now;
+  if (!h.sPrev || dt > 0.12 || dt <= 0) { h.sPrev = p; h.sv = 0; h.sState = "idle"; return null; }
+  const vy = (p.y - h.sPrev.y) / dt / h.size; h.sPrev = p;
+  h.sv = h.sv * 0.3 + vy * 0.7;
+  const arm = (SENS.find(s => s[0] === state.sens) || SENS[1])[2];
+  if (h.sState === "idle") { if (h.sv > arm) { h.sState = "down"; h.sPeak = h.sv; } }
+  else if (h.sState === "down") {
+    if (h.sv > h.sPeak) h.sPeak = h.sv;
+    else if (h.sv < h.sPeak * 0.6 || h.sv < arm * 0.5) {
+      h.sState = "cool"; h.sCool = now;
+      const v = clamp((h.sPeak - arm) / (arm * 2.2));
+      return { x: p.x, y: p.y, vel: 0.35 + 0.65 * Math.pow(v, 0.7) };
+    }
+  } else if (h.sState === "cool") { if (now - h.sCool > 70 && h.sv < arm * 0.35) h.sState = "idle"; }
+  return null;
 }
 function updateLost(now) {
   for (const id of ["L", "R"]) {
     const h = hands[id];
-    if (h.present && now - h.lastSeen > 220) { h.present = false; h.trail = []; if (id === "R") releaseRight(); }
+    if (h.present && now - h.lastSeen > 250) { h.present = false; h.trail = []; releaseHeld(h); h.gate = false; }
   }
 }
-function norm(id, p) {
-  const c = cal[id];
-  return { x: clamp((p.x - c.x0) / (c.x1 - c.x0)), y: 1 - clamp((p.y - c.y0) / (c.y1 - c.y0)) };
-}
+const normP = p => ({ u: clamp((p.x - cal.x0) / (cal.x1 - cal.x0)), v: clamp((p.y - cal.y0) / (cal.y1 - cal.y0)) });
 
-/* ================= gesture → music ================= */
-function onFingers(h, n) {
-  if (h.id !== "L" || !state.started) return;
-  if (h.pinch || state.riser.on || state.riser.cand) return;
-  if (n > 0 && h.pinchOk && h.pinchRaw < 0.6) return;                 // fingers moving into a pinch
-  if (n === 0) {
-    state.undropPending = false;
-    if (!state.dropped && !state.dropPending) state.dropPending = true;
-  } else {
-    state.dropPending = false;
-    if (state.dropped) state.undropPending = true;
-    if (Tone.Transport.state === "started") state.pendingLayers = n; else state.fingerLayers = n;
-  }
+/* pad geometry in play-area coords (u,v in 0..1, v downwards) */
+function padRect(i) {
+  if (i === 8) return { u0: 0, v0: 0.78, u1: 1, v1: 1 };
+  const row = i < 4 ? 0 : 1, col = i % 4;
+  return { u0: col / 4, v0: row ? 0.39 : 0, u1: (col + 1) / 4, v1: row ? 0.78 : 0.39 };
 }
-const R = { on: false, held: null, zone: null, chord: null, suppress: false };
-function zoneOf(x, n, prev) {
-  const raw = x * n; let z = clamp(Math.floor(raw), 0, n - 1);
-  if (prev !== null && prev < n && Math.abs(raw - (prev + 0.5)) < 0.72) z = prev;  // hysteresis
-  return z;
-}
-const zonesFor = mode => mode === "lead" ? SC().length * 2 + 1 : mode === "bass" ? SC().length * 2 : SC().length;
-function monoOn(inst, m) { const t = qt(inst); try { A.voices[inst].s.triggerAttack(mname(m), t, 0.9); } catch (e) {} capOn(inst, [m], t); }
-function monoChange(inst, m) { const t = qt(inst); try { A.voices[inst].s.setNote(mname(m), t); } catch (e) {} capOff(inst, t); capOn(inst, [m], t); }
-function monoOff(inst) { const t = qt(inst); try { A.voices[inst].s.triggerRelease(t); } catch (e) {} capOff(inst, t); }
-function chordOn(z) {
-  const notes = chordNotes(z, 3, state.chordSound === "Pad" || state.chordSound === "Keys");
-  const t = qt("chords"); try { A.voices.chords.s.triggerAttack(notes.map(mname), t, 0.75); } catch (e) {}
-  R.chord = notes; capOn("chords", notes, t);
-}
-function chordOff() {
-  if (!R.chord) return; const t = qt("chords");
-  try { A.voices.chords.s.triggerRelease(R.chord.map(mname), t); } catch (e) {}
-  capOff("chords", t); R.chord = null;
-}
-function releaseRight() {
-  if (!A.voices) return;
-  if (R.on) {
-    if (state.mode === "lead" || state.mode === "bass") monoOff(state.mode);
-    if (state.mode === "chords") chordOff();
-  }
-  if (R.chord) chordOff();
-  arp.notes = null; arp.i = 0;
-  try { A.thG.gain.rampTo(0, 0.12); } catch (e) {} forgetP("thG");
-  fxRelease();
-  R.on = false; R.held = null;
-}
-function fxApply(n) {
-  state.fxActive = true;
-  if (n.y < 0.5) { setP(A.djLP.frequency, 180 * Math.pow(2, (n.y / 0.5) * 6.8), 0.05, "djLP"); setP(A.djHP.frequency, 20, 0.05, "djHP"); }
-  else { setP(A.djHP.frequency, 20 * Math.pow(2, ((n.y - 0.5) / 0.5) * 8.2), 0.05, "djHP"); setP(A.djLP.frequency, 20000, 0.05, "djLP"); }
-  setP(A.delay.feedback, 0.2 + n.x * 0.62, 0.05, "fb");
-  setP(A.dlySend.gain, n.x * 0.7, 0.05, "dly");
-}
-function fxRelease() {
-  if (!state.fxActive) return; state.fxActive = false;
-  try {
-    A.djLP.frequency.rampTo(state.dropped ? 450 : 20000, 0.25);
-    if (!state.build) A.djHP.frequency.rampTo(20, 0.25);
-    A.delay.feedback.rampTo(0.35, 0.4); A.dlySend.gain.rampTo(0.08, 0.6);
-  } catch (e) {}
-  ["djLP", "djHP", "fb", "dly"].forEach(forgetP); forgetP(A.dlySend.gain);
-}
-function control(now) {
+function padAt(u, v) { for (let i = 0; i < PADS.length; i++) { const r = padRect(i); if (u >= r.u0 && u <= r.u1 && v >= r.v0 && v <= r.v1) return i; } return v > 0.78 ? 8 : -1; }
+const keyCols = () => SC().length * 2 + 1;
+
+function onHit(h, hit) {
   if (!state.started) return;
-  const HL = hands.L, HR = hands.R, rs = state.riser;
-  // both-hands riser
-  const both = HL.present && HR.present && HL.pinch && HR.pinch && !state.build;
-  if (both) {
-    if (!rs.cand) rs.cand = now;
-    if (!rs.on && now - rs.cand > 400) { rs.on = true; rs.since = now; releaseRight(); R.suppress = true; flash("RISER", "var(--acc)"); }
-  } else {
-    rs.cand = 0;
-    if (rs.on) { rs.on = false; if (now - rs.since > 700) rs.stopPending = true; else riserRelease(); }
-  }
-  if (rs.on) { rs.amt = clamp(dist(HL.pp, HR.pp) / 0.75); riserUpdate(rs.amt); }
-
-  // left hand: pinch = drum filter
-  if (HL.present && HL.pinch && !rs.on) {
-    const n = norm("L", HL.pp); const f = n.y > 0.96 ? 20000 : 120 * Math.pow(2, n.y * 7.4);
-    setP(A.drumFilter.frequency, f, 0.06, "drumF"); ui.drumF = f;
-  }
-
-  // right hand
-  if (!HR.present || rs.on) return;
-  if (R.suppress) { if (!HR.pinch) R.suppress = false; else return; }
-  const n = norm("R", HR.pp), mode = state.mode;
-  if (mode !== "fx" && !state.dropped) {
-    setP(A.revSend.gain, 0.08 + HR.open * 0.4, 0.15);
-    setP(A.dlySend.gain, 0.04 + HR.open * 0.26, 0.15);
-  }
-  const nz = zonesFor(mode); const z = zoneOf(n.x, nz, R.zone); R.zone = z;
-  if (mode === "lead" || mode === "bass") {
-    const v = A.voices[mode];
-    if (mode === "lead") setP(v.f.frequency, 220 * Math.pow(2, n.y * 5.4), 0.05, "leadF");
-    else { setP(v.f.frequency, 90 * Math.pow(2, n.y * 6.5), 0.05, "bassF"); setP(v.dist.wet, 0.15 + HR.open * 0.7, 0.1, "bassD"); }
-    const m = scaleMidi(z, mode === "lead" ? 4 : 2);
-    if (HR.pinch) {
-      if (!R.on) { R.on = true; R.held = z; monoOn(mode, m); }
-      else if (z !== R.held) { R.held = z; monoChange(mode, m); }
-    } else if (R.on) { R.on = false; R.held = null; monoOff(mode); }
-  } else if (mode === "arp") {
-    setP(A.voices.arp.f.frequency, 300 * Math.pow(2, n.y * 5.5), 0.05, "arpF");
-    if (HR.pinch) {
-      arp.oct = 1 + Math.round(HR.open * 2);
-      if (!R.on || z !== R.held) { R.on = true; R.held = z; arp.notes = chordNotes(z, 4, false); }
-    } else if (R.on) { R.on = false; R.held = null; arp.notes = null; arp.i = 0; }
-  } else if (mode === "chords") {
-    setP(A.voices.chords.f.frequency, 250 * Math.pow(2, n.y * 6.2), 0.05, "chF");
-    if (HR.pinch) {
-      if (!R.on) { R.on = true; R.held = z; chordOn(z); }
-      else if (z !== R.held) { R.held = z; chordOff(); chordOn(z); }
-    } else if (R.on) { R.on = false; R.held = null; chordOff(); }
-  } else if (mode === "theremin") {
-    if (HR.pinch) {
-      R.on = true;
-      const raw = 60 + state.key + n.x * 24, m = lerp(raw, nearestScaleMidi(raw), 0.8);
-      R.thMidi = m;
-      setP(A.thOsc.frequency, mtof(m), 0.04, "thF");
-      setP(A.thG.gain, 0.08 + 0.5 * n.y, 0.05, "thG");
-      setP(A.thVib.depth, 0.03 + HR.open * 0.25, 0.1, "thV");
-      setP(A.thF.frequency, 900 + n.y * 4200, 0.05, "thLP");
-    } else if (R.on) { R.on = false; try { A.thG.gain.rampTo(0, 0.15); } catch (e) {} forgetP("thG"); }
-  } else if (mode === "fx") {
-    if (HR.pinch) { R.on = true; fxApply(n); } else if (R.on) { R.on = false; fxRelease(); }
+  const n = normP(hit), col = h.id === "L" ? "#22d3ee" : "#f472b6";
+  if (state.mode === "drums") {
+    const i = padAt(n.u, n.v); if (i < 0) return;
+    const role = PADS[i].role; playPad(role, hit.vel); capPad(role, hit.vel);
+    hitRings.push({ x: hit.x, y: hit.y, t: performance.now(), col, v: hit.vel });
+  } else if (state.mode === "keys") {
+    const c = clamp(Math.floor(n.u * keyCols()), 0, keyCols() - 1), up = n.v < 0.5 ? 1 : 0;
+    const base = instBase(state.inst) + up;
+    const notes = h.id === "L" ? chordNotes(c, base) : [scaleMidi(c, base)];
+    releaseHeld(h);
+    const smp = getSampler(state.inst);
+    if (!smp.loaded) { toast("Loading " + state.inst + "…"); return; }
+    try { smp.triggerAttack(notes.map(mname), Tone.immediate(), hit.vel); } catch (e) {}
+    h.held = { inst: state.inst, notes, t: performance.now(), col: c, up };
+    capNoteOn(h.id, state.inst, notes, hit.vel);
+    hitRings.push({ x: hit.x, y: hit.y, t: performance.now(), col, v: hit.vel });
   }
 }
+function releaseHeld(h) {
+  if (!h.held) return;
+  try { getSampler(h.held.inst).triggerRelease(h.held.notes.map(mname), Tone.immediate()); } catch (e) {}
+  capNoteOff(h.id); h.held = null;
+}
 
-/* ================= scenes ================= */
-function setScene(name) {
-  state.scene = name;
-  const t = Tone.Transport.state === "started" ? Tone.Transport.nextSubdivision("4n") : Tone.now();
-  const neutral = () => { setP(A.drumFilter.frequency, 20000, 0.3, "drumF"); ui.drumF = 20000; };
-  if (state.build && name !== "Build") { state.build = null; riserRelease(t); A.djHP.frequency.cancelScheduledValues(t); A.djHP.frequency.rampTo(20, 0.1, t); }
-  state.buildPending = false;
-  if (name === "Intro")  { state.cap = 2; state.fingerLayers = Math.max(1, state.fingerLayers); setP(A.drumFilter.frequency, 1400, 0.4, "drumF"); ui.drumF = 1400; }
-  if (name === "Groove") { state.cap = 5; state.fingerLayers = Math.max(3, state.fingerLayers); neutral(); }
-  if (name === "Build")  { state.cap = 5; state.fingerLayers = Math.max(3, state.fingerLayers); neutral(); state.buildPending = true; }
-  if (name === "Drop")   { state.cap = 5; state.fingerLayers = 5; state.pendingLayers = null; neutral(); if (state.dropped) state.undropPending = true; else state.impactPending = true; }
-  if (name === "Break")  { state.cap = 0; }
-  if (name !== "Build" && name !== "Drop") { state.dropped && (state.undropPending = true); }
-  flash(name.toUpperCase(), "var(--L)"); refreshUI();
+/* synth control (continuous) */
+function synthControl() {
+  const S = A.sy; if (!S) return;
+  const P = SYN_P[state.synth], HR = hands.R, HL = hands.L;
+  const on = state.mode === "synth" && HR.present && HR.gate;
+  setP("amp", S.amp.gain, on ? P.lvl : 0, on ? P.att : 0.12);
+  if (state.mode !== "synth") return;
+  if (HR.present) {
+    const pc = { x: (HR.lm[0].x + HR.lm[9].x) / 2, y: (HR.lm[0].y + HR.lm[9].y) / 2 }, n = normP(pc);
+    const base = 12 * (P.oct + 1) + state.key, raw = base + n.u * 24;
+    const m = P.free ? lerp(raw, nearestScaleMidi(raw, P.oct), 0.6) : nearestScaleMidi(raw, P.oct);
+    ui.synNote = m;
+    setP("f", S.osc.frequency, mtof(m), P.glide); setP("sf", S.sub.frequency, mtof(m - 12), P.glide);
+    const cutoff = 120 * Math.pow(2, (1 - n.v) * 7);
+    if (P.lfo) { S.lfo.max = cutoff; S.lfo.min = 80; } else setP("cut", S.filt.frequency, cutoff, 0.05);
+  }
+  if (HL.present) {
+    const nl = normP({ x: HL.lm[9].x, y: HL.lm[9].y }), hgt = 1 - nl.v;
+    if (P.lfo) { const r = ["2n", "4n", "8n", "8t", "16n"][clamp(Math.floor(hgt * 5), 0, 4)]; if (S.lfoRate !== r) { S.lfoRate = r; try { S.lfo.frequency.value = Tone.Time(r).toFrequency(); } catch (e) {} } ui.lfo = r; }
+    else setP("vib", S.vib.depth, (state.synth === "theremin" ? 0.08 : 0) + hgt * 0.35, 0.1);
+    setP("rev", A.revSend.gain, 0.08 + HL.open * 0.45, 0.2);
+    setP("dly", A.dlySend.gain, HL.open * 0.25, 0.2);
+  }
+  if (HL.present && HR.present && P.count) {
+    const sp = Math.round(8 + clamp(dist(HL.lm[9], HR.lm[9]) / 0.8) * 70);
+    if (Math.abs(sp - (S.spreadNow || 0)) > 3) { S.spreadNow = sp; try { S.osc.spread = sp; } catch (e) {} }
+  }
 }
 
 /* ================= camera + model ================= */
 const video = $("#cam");
-let landmarker = null, vision = null, lastVideoTime = -1;
+let landmarker = null, vision = null, lastVT = -1, frames = 0, fpsT = performance.now();
 async function createLandmarker(delegate) {
   if (!vision) vision = await FilesetResolver.forVisionTasks(WASM);
-  return HandLandmarker.createFromOptions(vision, {
-    baseOptions: { modelAssetPath: MODEL, delegate },
-    runningMode: "VIDEO", numHands: 2,
-    minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.5
-  });
+  return HandLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
 }
+function detect() {
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const t0 = performance.now(); let res = null;
+  try { res = landmarker.detectForVideo(video, t0); } catch (e) { res = null; }
+  const t1 = performance.now(); ui.inf = ui.inf * 0.9 + (t1 - t0) * 0.1;
+  if (res) processHands(res, t1);
+  frames++;
+}
+function onVideoFrame() { detect(); video.requestVideoFrameCallback(onVideoFrame); }
+const HAS_RVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
 
-/* ================= calibration ================= */
+/* calibration */
 let calib = null;
-function startCal() { calib = { until: performance.now() + 6000, s: { L: [], R: [] } }; toast("CALIBRATING · sweep both hands", "var(--L)"); }
+function startCal() { calib = { until: performance.now() + 6000, pts: [] }; toast("CALIBRATING · sweep both hands", "var(--L)"); }
 function calStep(now) {
   if (!calib) return;
-  for (const id of ["L", "R"]) if (hands[id].present) calib.s[id].push(hands[id].pp);
+  for (const id of ["L", "R"]) { const h = hands[id]; if (h.present) calib.pts.push(h.lm[9]); }
   if (now < calib.until) return;
-  const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(p * arr.length)))];
-  let ok = 0;
-  for (const id of ["L", "R"]) {
-    const pts = calib.s[id]; if (pts.length < 40) continue;
-    const xs = pts.map(p => p.x).sort((a, b) => a - b), ys = pts.map(p => p.y).sort((a, b) => a - b);
-    const c = { x0: pct(xs, .04) - .02, x1: pct(xs, .96) + .02, y0: pct(ys, .04) - .02, y1: pct(ys, .96) + .02 };
-    if (c.x1 - c.x0 > 0.15 && c.y1 - c.y0 > 0.15) { cal[id] = c; ok++; }
-  }
-  calib = null; store.set("cal", cal);
-  toast(ok ? `CALIBRATED (${ok} hand${ok > 1 ? "s" : ""})` : "Not enough movement — try again", ok ? "var(--acc)" : "var(--warn)");
+  const pts = calib.pts; calib = null;
+  if (pts.length < 40) { toast("No hands seen, try again", "var(--warn)"); return; }
+  const xs = pts.map(p => p.x).sort((a, b) => a - b), ys = pts.map(p => p.y).sort((a, b) => a - b), q = (a, f) => a[Math.floor(f * (a.length - 1))];
+  const c = { x0: clamp(q(xs, .03) - .03), x1: clamp(q(xs, .97) + .03), y0: clamp(q(ys, .03) - .03), y1: clamp(q(ys, .97) + .05) };
+  if (c.x1 - c.x0 < 0.25 || c.y1 - c.y0 < 0.25) { toast("Move wider, try again", "var(--warn)"); return; }
+  cal = c; store.set("cal2", cal); toast("CALIBRATED", "var(--acc)");
 }
 
 /* ================= drawing ================= */
@@ -859,219 +633,235 @@ let DPR = 1;
 function resize() { DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; }
 addEventListener("resize", resize); resize();
 const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const COL = { L: "#22d3ee", R: "#f472b6", acc: "#a3e635", warn: "#fb7185", mut: "#8a8aa3" };
 const font = (w, px, fam = "JetBrains Mono") => `${w} ${px * DPR}px "${fam}", monospace`;
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+let VR = { dx: 0, dy: 0, dw: 1, dh: 1 };
+const S = p => ({ x: VR.dx + p.x * VR.dw, y: VR.dy + p.y * VR.dh });
+function areaRect() {
+  const a = S({ x: cal.x0, y: cal.y0 }), b = S({ x: cal.x1, y: cal.y1 });
+  const top = (($("#bar").offsetHeight || 0) + 8) * DPR, bot = cv.height - 54 * DPR, left = 8 * DPR, right = cv.width - 8 * DPR;
+  return { x0: Math.max(a.x, left), y0: Math.max(a.y, top), x1: Math.min(b.x, right), y1: Math.min(b.y, bot) };
+}
 function draw(now) {
   const W = cv.width, H = cv.height;
   ctx.fillStyle = "#05050a"; ctx.fillRect(0, 0, W, H);
-  // video, cover-fit, mirrored
-  let dx = 0, dy = 0, dw = W, dh = H;
   if (video.readyState >= 2 && video.videoWidth) {
     const vr = video.videoWidth / video.videoHeight, cr = W / H;
-    if (vr > cr) { dh = H; dw = H * vr; dx = (W - dw) / 2; } else { dw = W; dh = W / vr; dy = (H - dh) / 2; }
-    ctx.save(); ctx.globalAlpha = 0.42; ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, dx, dy, dw, dh); ctx.restore();
+    if (vr > cr) { VR.dh = H; VR.dw = H * vr; VR.dx = (W - VR.dw) / 2; VR.dy = 0; } else { VR.dw = W; VR.dh = W / vr; VR.dy = (H - VR.dh) / 2; VR.dx = 0; }
+    ctx.save(); ctx.globalAlpha = 0.38; ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, VR.dx, VR.dy, VR.dw, VR.dh); ctx.restore();
+  } else { VR = { dx: 0, dy: 0, dw: W, dh: H }; }
+  if (state.started) {
+    if (state.mode === "drums") drawPads(now);
+    else if (state.mode === "keys") drawKeys(now);
+    else drawSynth(now);
   }
-  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.95);
-  g.addColorStop(0, "rgba(5,5,10,0)"); g.addColorStop(1, "rgba(5,5,10,.85)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const S = p => ({ x: dx + p.x * dw, y: dy + p.y * dh });
-
-  if (state.started) { drawZones(S, now); drawLeftZone(S); }
-  for (const id of ["L", "R"]) if (hands[id].present) drawHand(hands[id], S, now);
-  if (state.riser.on) {
-    const a = S(hands.L.pp), b = S(hands.R.pp);
-    ctx.save(); ctx.strokeStyle = COL.acc; ctx.lineWidth = (2 + state.riser.amt * 10) * DPR; ctx.shadowColor = COL.acc; ctx.shadowBlur = GLOW * 30 * DPR;
-    ctx.setLineDash([12 * DPR, 8 * DPR]); ctx.lineDashOffset = -now / 20; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = COL.acc; ctx.font = font(700, 16); ctx.textAlign = "center"; ctx.fillText(`RISER ${Math.round(state.riser.amt * 100)}%`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 18 * DPR);
+  for (const id of ["L", "R"]) if (hands[id].present) drawHand(hands[id], now);
+  for (let i = hitRings.length - 1; i >= 0; i--) {
+    const r = hitRings[i], age = (now - r.t) / 350; if (age > 1) { hitRings.splice(i, 1); continue; }
+    const p = S(r); ctx.strokeStyle = r.col; ctx.globalAlpha = 1 - age; ctx.lineWidth = (2 + 5 * r.v) * DPR;
+    ctx.beginPath(); ctx.arc(p.x, p.y, (14 + age * 60 * r.v) * DPR, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
   }
   if (state.started) drawHUD(now);
-  if (calib) {
-    const left = Math.max(0, (calib.until - now) / 1000);
-    ctx.fillStyle = "rgba(34,211,238,.9)"; ctx.font = font(700, 22, "Space Grotesk"); ctx.textAlign = "center";
-    ctx.fillText(`CALIBRATING ${left.toFixed(1)}s — sweep both hands across your full reach`, W / 2, H * 0.22);
-  }
+  if (calib) { ctx.fillStyle = "#22d3ee"; ctx.font = font(700, 20, "Space Grotesk"); ctx.textAlign = "center"; ctx.fillText(`CALIBRATING ${Math.max(0, (calib.until - now) / 1000).toFixed(1)}s — sweep both hands across your full reach`, W / 2, H * 0.3); }
   const fa = 1 - (now - ui.flash) / 700;
-  if (fa > 0 && ui.flashTxt) {
-    ctx.save(); ctx.globalAlpha = fa; ctx.fillStyle = ui.flashColor && ui.flashColor.startsWith("var") ? ({ "var(--acc)": COL.acc, "var(--warn)": COL.warn, "var(--L)": COL.L })[ui.flashColor] : "#fff";
-    ctx.font = font(700, 72 + (1 - fa) * 20, "Space Grotesk"); ctx.textAlign = "center"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = GLOW * 40 * DPR;
-    ctx.fillText(ui.flashTxt, W / 2, H / 2); ctx.restore();
-  }
-  if (state.started && !hands.L.present && !hands.R.present) {
-    ctx.fillStyle = "rgba(236,236,244,.75)"; ctx.font = font(600, 18, "Space Grotesk"); ctx.textAlign = "center";
-    ctx.fillText("Show both hands to the camera  ·  press H for help", W / 2, H * 0.5);
+  if (fa > 0 && ui.flashTxt) { ctx.save(); ctx.globalAlpha = fa; ctx.fillStyle = ui.flashCol; ctx.font = font(700, 64, "Space Grotesk"); ctx.textAlign = "center"; ctx.fillText(ui.flashTxt, W / 2, H / 2); ctx.restore(); }
+  if (state.started && !hands.L.present && !hands.R.present) { ctx.fillStyle = "rgba(236,236,244,.75)"; ctx.font = font(600, 17, "Space Grotesk"); ctx.textAlign = "center"; ctx.fillText("Show your hands to the camera  ·  H for help", W / 2, H * 0.55); }
+}
+function drawPads(now) {
+  const R = areaRect(), w = R.x1 - R.x0, h = R.y1 - R.y0, g = 5 * DPR;
+  for (let i = 0; i < PADS.length; i++) {
+    const r = padRect(i), x = R.x0 + r.u0 * w + g, y = R.y0 + r.v0 * h + g, pw = (r.u1 - r.u0) * w - 2 * g, ph = (r.v1 - r.v0) * h - 2 * g;
+    const fx = padFx[PADS[i].role], a = fx ? clamp(1 - (now - fx.t) / 260) : 0;
+    const base = i === 8 ? "163,230,53" : i < 4 ? "34,211,238" : "244,114,182";
+    rr(x, y, pw, ph, 14 * DPR);
+    ctx.fillStyle = `rgba(${base},${0.07 + a * 0.55 * (fx ? fx.v : 0)})`; ctx.fill();
+    ctx.strokeStyle = `rgba(${base},${0.35 + a * 0.6})`; ctx.lineWidth = (1 + a * 3) * DPR; ctx.stroke();
+    ctx.fillStyle = `rgba(236,236,244,${0.75 + a * 0.25})`; ctx.font = font(700, i === 8 ? 15 : 13); ctx.textAlign = "center";
+    ctx.fillText(PADS[i].label, x + pw / 2, y + ph / 2 + 2 * DPR);
+    const snd = SOUNDS.get(state.pads[PADS[i].role]);
+    if (snd) { ctx.fillStyle = "rgba(236,236,244,.4)"; ctx.font = font(500, 9); ctx.fillText(snd.name.slice(0, 26), x + pw / 2, y + ph / 2 + 16 * DPR); }
   }
 }
-function drawZones(S, now) {
-  const c = cal.R, a = S({ x: c.x0, y: c.y0 }), b = S({ x: c.x1, y: c.y1 });
-  const [y0, y1] = visY(a.y, b.y);
-  const x0 = a.x, x1 = b.x, mode = state.mode, HR = hands.R;
-  ctx.save();
-  if (mode === "fx") {
-    ctx.strokeStyle = "rgba(244,114,182,.35)"; ctx.lineWidth = DPR; rr(x0, y0, x1 - x0, y1 - y0, 14 * DPR); ctx.stroke();
-    ctx.setLineDash([4 * DPR, 6 * DPR]); ctx.beginPath(); ctx.moveTo(x0, (y0 + y1) / 2); ctx.lineTo(x1, (y0 + y1) / 2); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(236,236,244,.6)"; ctx.font = font(600, 11); ctx.textAlign = "left";
-    ctx.fillText("HIGH-PASS ↑", x0 + 10 * DPR, y0 + 18 * DPR); ctx.fillText("LOW-PASS ↓", x0 + 10 * DPR, y1 - 10 * DPR);
-    ctx.textAlign = "right"; ctx.fillText("DELAY THROW →", x1 - 10 * DPR, (y0 + y1) / 2 - 8 * DPR);
-    if (HR.present) { const p = S(HR.pp); ctx.strokeStyle = HR.pinch ? COL.R : "rgba(244,114,182,.4)"; ctx.beginPath(); ctx.moveTo(p.x, y0); ctx.lineTo(p.x, y1); ctx.moveTo(x0, p.y); ctx.lineTo(x1, p.y); ctx.stroke(); }
-    ctx.restore(); return;
-  }
-  const n = zonesFor(mode), zw = (x1 - x0) / n;
-  for (let i = 0; i < n; i++) {
-    const zx = x0 + i * zw, active = HR.present && R.zone === i, held = R.on && R.held === i && mode !== "theremin";
-    if (active || held) {
-      const gr = ctx.createLinearGradient(0, y0, 0, y1);
-      gr.addColorStop(0, `rgba(244,114,182,${held ? .32 : .1})`); gr.addColorStop(1, "rgba(244,114,182,0)");
-      ctx.fillStyle = gr; ctx.fillRect(zx, y0, zw, y1 - y0);
-    }
-    ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = DPR; ctx.beginPath(); ctx.moveTo(zx, y0); ctx.lineTo(zx, y1); ctx.stroke();
-    if (mode !== "theremin") {
-      let label;
-      if (mode === "lead") label = noteName(scaleMidi(i, 4));
-      else if (mode === "bass") label = noteName(scaleMidi(i, 2));
-      else label = chordName(i);
-      ctx.fillStyle = held ? COL.R : active ? "rgba(244,114,182,.9)" : "rgba(236,236,244,.4)";
-      ctx.font = font(held ? 700 : 600, n > 12 ? 9 : 11); ctx.textAlign = "center";
-      ctx.fillText(label, zx + zw / 2, y1 + 16 * DPR);
+function drawKeys(now) {
+  const R = areaRect(), n = keyCols(), cw = (R.x1 - R.x0) / n, mid = (R.y0 + R.y1) / 2, base = instBase(state.inst);
+  for (let row = 0; row < 2; row++) {
+    const y0 = row ? mid : R.y0, y1 = row ? R.y1 : mid;
+    for (let c = 0; c < n; c++) {
+      const x = R.x0 + c * cw; let lit = 0;
+      for (const id of ["L", "R"]) { const hd = hands[id].held; if (hd && hd.col === c && hd.up === (row ? 0 : 1)) lit = 1; }
+      ctx.fillStyle = lit ? "rgba(244,114,182,.35)" : (c % SC().length === 0 ? "rgba(255,255,255,.07)" : "rgba(255,255,255,.03)");
+      ctx.fillRect(x + 1, y0 + 1, cw - 2, y1 - y0 - 2);
+      ctx.fillStyle = lit ? "#f472b6" : "rgba(236,236,244,.45)"; ctx.font = font(600, n > 15 ? 8 : 10); ctx.textAlign = "center";
+      ctx.fillText(noteName(scaleMidi(c, base + (row ? 0 : 1))), x + cw / 2, y1 - 8 * DPR);
     }
   }
-  ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); ctx.stroke();
-  ctx.fillStyle = "rgba(236,236,244,.35)"; ctx.font = font(600, 10); ctx.textAlign = "right";
-  ctx.fillText(mode === "theremin" ? "VOLUME ↑" : "BRIGHT ↑", x1 - 6 * DPR, y0 + 14 * DPR);
-  ctx.restore();
+  ctx.fillStyle = "rgba(236,236,244,.5)"; ctx.font = font(600, 11); ctx.textAlign = "left";
+  const inst = INSTRUMENTS.find(i => i[0] === state.inst)[1];
+  ctx.fillText(`${inst.toUpperCase()}  ·  left hand = chords, right = notes${getSampler(state.inst).loaded ? "" : "  ·  loading…"}`, R.x0 + 6 * DPR, R.y0 + 16 * DPR);
 }
-function visY(ya, yb) {   // keep overlays clear of the toolbar and the bottom HUD
-  const top = (($("#bar").offsetHeight || 0) + 8) * DPR, bot = cv.height - 92 * DPR;
-  const y0 = Math.max(ya, top), y1 = Math.min(yb, bot);
-  return y1 - y0 > 60 * DPR ? [y0, y1] : [ya, yb];
+function drawSynth(now) {
+  const R = areaRect(), P = SYN_P[state.synth], cols = 24;
+  ctx.strokeStyle = "rgba(163,230,53,.25)"; ctx.lineWidth = DPR; rr(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0, 14 * DPR); ctx.stroke();
+  for (let i = 0; i <= cols; i++) {
+    const m = 12 * (P.oct + 1) + state.key + i, inScale = SC().includes(mod(m - state.key, 12));
+    if (!inScale) continue;
+    const x = R.x0 + (i / cols) * (R.x1 - R.x0);
+    ctx.strokeStyle = mod(i, 12) === 0 ? "rgba(163,230,53,.35)" : "rgba(255,255,255,.07)"; ctx.beginPath(); ctx.moveTo(x, R.y0); ctx.lineTo(x, R.y1); ctx.stroke();
+    ctx.fillStyle = "rgba(236,236,244,.4)"; ctx.font = font(600, 9); ctx.textAlign = "center"; ctx.fillText(noteName(m), x, R.y1 - 6 * DPR);
+  }
+  ctx.fillStyle = "rgba(236,236,244,.55)"; ctx.font = font(600, 11); ctx.textAlign = "left";
+  const syn = SYNTHS.find(s => s[0] === state.synth)[1];
+  const on = hands.R.present && hands.R.gate;
+  ctx.fillText(`${syn.toUpperCase()}  ·  ${on ? "♪ " + noteName(ui.synNote || 60) : "open right hand to play"}${P.lfo && ui.lfo ? "  ·  wobble " + ui.lfo : ""}`, R.x0 + 8 * DPR, R.y0 + 18 * DPR);
+  ctx.textAlign = "right"; ctx.fillText("BRIGHT ↑", R.x1 - 8 * DPR, R.y0 + 18 * DPR);
 }
-function drawLeftZone(S) {
-  const c = cal.L, a0 = S({ x: c.x0, y: c.y0 }), b0 = S({ x: c.x1, y: c.y1 });
-  const [ya, yb] = visY(a0.y, b0.y), a = { x: a0.x, y: ya }, b = { x: b0.x, y: yb };
-  ctx.save();
-  ctx.strokeStyle = "rgba(34,211,238,.18)"; ctx.lineWidth = DPR; ctx.setLineDash([3 * DPR, 7 * DPR]); rr(a.x, a.y, b.x - a.x, b.y - a.y, 16 * DPR); ctx.stroke(); ctx.setLineDash([]);
-  const L = Math.min(state.fingerLayers, state.cap);
-  ctx.textAlign = "left"; ctx.font = font(700, 11); ctx.fillStyle = "rgba(34,211,238,.75)";
-  ctx.fillText(`BEATS · ${state.kit.toUpperCase()}`, a.x + 12 * DPR, a.y + 20 * DPR);
-  ctx.font = font(700, 40, "Space Grotesk");
-  ctx.fillStyle = state.dropped ? COL.warn : COL.L;
-  ctx.fillText(state.dropped ? "DROP" : (L ? `${L}` : "–"), a.x + 12 * DPR, a.y + 62 * DPR);
-  if (ui.drumF < 19000) { ctx.font = font(600, 11); ctx.fillStyle = "rgba(34,211,238,.7)"; ctx.fillText(`DRUM FILTER ${Math.round(ui.drumF)} Hz`, a.x + 12 * DPR, a.y + 82 * DPR); }
-  ctx.restore();
-}
-function drawHand(h, S, now) {
-  const col = COL[h.id], P = h.lm.map(S);
-  ctx.save();
-  ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = GLOW * 16 * DPR; ctx.lineWidth = 3 * DPR; ctx.globalAlpha = 0.9;
+function drawHand(h, now) {
+  const col = h.id === "L" ? "#22d3ee" : "#f472b6", P = h.lm.map(S);
+  ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.lineWidth = 3 * DPR; ctx.globalAlpha = 0.9;
   ctx.beginPath(); for (const [i, j] of CONN) { ctx.moveTo(P[i].x, P[i].y); ctx.lineTo(P[j].x, P[j].y); } ctx.stroke();
-  ctx.shadowBlur = 0; ctx.fillStyle = "#fff";
-  for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * DPR, 0, 7); ctx.fill(); }
-  if (h.trail.length > 1) {
-    for (let i = 1; i < h.trail.length; i++) {
-      const a = S(h.trail[i - 1]), b = S(h.trail[i]), age = (now - h.trail[i].t) / 450;
-      ctx.strokeStyle = col; ctx.globalAlpha = (1 - age) * 0.8; ctx.lineWidth = (10 * (1 - age) + 1) * DPR;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    }
-  }
-  ctx.globalAlpha = 1;
-  const pp = S(h.pp), pr = clamp(1 - (h.pinchRaw - 0.3) / 0.7);
-  ctx.strokeStyle = col; ctx.lineWidth = 2 * DPR; ctx.shadowColor = col; ctx.shadowBlur = GLOW * (h.pinch ? 30 * DPR : 6 * DPR);
-  ctx.beginPath(); ctx.arc(pp.x, pp.y, (h.pinch ? 14 : 22 - pr * 8) * DPR, 0, 7); ctx.stroke();
-  if (h.pinch) { ctx.fillStyle = col; ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalAlpha = 1; }
-  ctx.shadowBlur = 0; ctx.font = font(700, 12); ctx.fillStyle = col; ctx.textAlign = "center";
-  let label = "";
-  if (h.id === "L") label = h.pinch ? "FILTER" : (h.fingers === 0 ? "FIST" : `${Math.max(0, h.fingers)} ✋`);
-  else {
-    const m = state.mode;
-    if (m === "fx") label = h.pinch ? "FX" : "FX · pinch";
-    else if (!h.pinch) label = MODES.find(x => x[0] === m)[1].toUpperCase();
-    else if (m === "lead" || m === "bass") label = noteName(scaleMidi(R.held ?? 0, m === "lead" ? 4 : 2));
-    else if (m === "chords" || m === "arp") label = chordName(R.held ?? 0) + (m === "arp" ? ` ×${arp.oct}` : "");
-    else if (m === "theremin") label = R.thMidi ? noteName(Math.round(R.thMidi)) : "";
-  }
-  ctx.fillText(label, P[0].x, P[0].y + 30 * DPR);
+  ctx.fillStyle = "#fff"; for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.4 * DPR, 0, 7); ctx.fill(); }
+  const pc = S({ x: (h.lm[5].x + h.lm[9].x + h.lm[13].x) / 3, y: (h.lm[5].y + h.lm[9].y + h.lm[13].y) / 3 });
+  const arm = (SENS.find(s => s[0] === state.sens) || SENS[1])[2], m = clamp(h.sv / arm);
+  if (state.mode !== "synth") { ctx.fillStyle = col; ctx.globalAlpha = 0.25 + 0.6 * m; ctx.beginPath(); ctx.arc(pc.x, pc.y, (8 + 14 * m) * DPR, 0, 7); ctx.fill(); }
+  else if (h.id === "R") { ctx.globalAlpha = 1; ctx.strokeStyle = h.gate ? "#a3e635" : "rgba(255,255,255,.4)"; ctx.lineWidth = 2 * DPR; ctx.beginPath(); ctx.arc(pc.x, pc.y, (h.gate ? 18 : 12) * DPR, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
 function drawHUD(now) {
-  const W = cv.width, H = cv.height, n = 16, cell = Math.min(26 * DPR, (W * 0.5) / n), gap = 5 * DPR;
-  const total = n * cell + (n - 1) * gap, x0 = (W - total) / 2, y = H - cell - 24 * DPR;
-  const pat = getPattern(state.kit, Math.max(1, Math.min(state.fingerLayers, state.cap)));
-  for (let i = 0; i < n; i++) {
-    const x = x0 + i * (cell + gap), on = i === ui.step;
-    const hasKick = (pat.kick && pat.kick[i]) || (pat.k808 && pat.k808[i]) || (pat.dagga && pat.dagga[i]);
-    rr(x, y, cell, cell, 6 * DPR);
-    ctx.fillStyle = on ? (state.dropped ? COL.warn : COL.acc) : hasKick && state.fingerLayers && !state.dropped ? "rgba(34,211,238,.28)" : (i % 4 === 0 ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.05)");
-    ctx.fill();
+  const W = cv.width, H = cv.height;
+  if (state.beatOn || isRec() || loop.state !== "idle") {
+    const n = 16, cell = Math.min(20 * DPR, (W * 0.4) / n), gap = 4 * DPR, total = n * cell + (n - 1) * gap, x0 = (W - total) / 2, y = H - cell - 26 * DPR;
+    for (let i = 0; i < n; i++) { rr(x0 + i * (cell + gap), y, cell, cell * 0.6, 4 * DPR); ctx.fillStyle = i === ui.step ? (state.dropped ? "#fb7185" : "#a3e635") : (i % 4 === 0 ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.06)"); ctx.fill(); }
+    if (loop.state !== "idle" && loop.state !== "armed") {
+      const prog = mod(ui.bar * 16 + Math.max(0, ui.step) - loop.startAbs, loop.lenSteps) / loop.lenSteps;
+      ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x0, y - 8 * DPR, total, 3 * DPR);
+      ctx.fillStyle = isRec() ? "#fb7185" : "#a3e635"; ctx.fillRect(x0, y - 8 * DPR, total * prog, 3 * DPR);
+    }
   }
   ctx.font = font(600, 11); ctx.textAlign = "left"; ctx.fillStyle = "rgba(236,236,244,.7)";
-  const keyTxt = `${NOTE_NAMES[state.key]} ${state.scale}`;
-  ctx.fillText(`${keyTxt}  ·  ${Math.round(Tone.Transport.bpm.value)} BPM  ·  BAR ${ui.bar + 1}`, 16 * DPR, H - 18 * DPR);
-  ctx.textAlign = "right";
-  const ls = { idle: "", armed: "LOOP ARMED", rec: "● LOOP REC", play: `LOOP ▶ ${loop.events.length} notes`, odarm: "OVERDUB ARMED", od: "● OVERDUB" }[loop.state];
-  const right = [state.recOn ? "● REC" : "", ls, `SCENE ${state.scene.toUpperCase()}`, `${ui.fps} fps`].filter(Boolean).join("  ·  ");
-  ctx.fillStyle = state.recOn || isRecLoop() ? COL.warn : "rgba(236,236,244,.7)";
-  ctx.fillText(right, W - 16 * DPR, H - 18 * DPR);
-  if (isRecLoop() || loop.state === "play" || loop.state === "odarm") {
-    const prog = mod((ui.bar * 16 + Math.max(0, ui.step)) - loop.start, loop.len) / loop.len;
-    ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x0, y - 10 * DPR, total, 3 * DPR);
-    ctx.fillStyle = isRecLoop() ? COL.warn : COL.acc; ctx.fillRect(x0, y - 10 * DPR, total * prog, 3 * DPR);
-  }
+  ctx.fillText(`${NOTE_NAMES[state.key]} ${state.scale}  ·  ${Math.round(Tone.Transport.bpm.value)} BPM${state.beatOn ? "  ·  " + state.groove.toUpperCase() : ""}`, 14 * DPR, H - 14 * DPR);
+  const lowFps = ui.fps > 0 && ui.fps < 20;
+  const ls = { idle: "", armed: "LOOP ARMED", rec: "● LOOP REC", play: `LOOP ▶ ${loop.events.length}`, odarm: "OVERDUB ARMED", od: "● OVERDUB" }[loop.state];
+  const right = [state.recOn ? "● REC" : "", ls, `camera ${ui.fps} fps · tracking ${Math.round(ui.inf)} ms`].filter(Boolean).join("  ·  ");
+  ctx.textAlign = "right"; ctx.fillStyle = lowFps ? "#fb7185" : "rgba(236,236,244,.7)"; ctx.fillText(right, W - 14 * DPR, H - 14 * DPR);
+  if (lowFps) { ctx.fillStyle = "#fb7185"; ctx.fillText("Low camera fps: add light on your hands", W - 14 * DPR, H - 30 * DPR); }
 }
 
 /* ================= main loop ================= */
-let frames = 0, fpsT = performance.now();
 function frame() {
   requestAnimationFrame(frame);
   const now = performance.now();
-  if (landmarker && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-    lastVideoTime = video.currentTime;
-    let res = null; try { res = landmarker.detectForVideo(video, now); } catch (e) { res = null; }
-    if (res) processHands(res, now);
-    frames++;
-  }
+  if (!HAS_RVFC) detect();
   if (now - fpsT > 1000) { ui.fps = frames; frames = 0; fpsT = now; }
-  updateLost(now); calStep(now); control(now); draw(now);
-  if (Tone.Transport.state !== "started" && state.started) ui.step = -1;
+  updateLost(now); calStep(now); synthControl(); draw(now);
 }
 
-/* ================= UI wiring ================= */
+/* ================= UI ================= */
 function fillSelect(el, items, val) { el.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); el.value = val; }
 fillSelect($("#key"), NOTE_NAMES.map((n, i) => [i, n]), state.key);
 fillSelect($("#scale"), Object.keys(SCALES).map(s => [s, s]), state.scale);
-fillSelect($("#kit"), Object.keys(KITS).map(k => [k, k]), state.kit);
-fillSelect($("#chordSound"), CHORD_SOUNDS.map(s => [s, s]), state.chordSound);
+fillSelect($("#groove"), Object.keys(GROOVES).map(g => [g, g]), state.groove);
+fillSelect($("#kit"), KITS, state.kit);
+fillSelect($("#inst"), INSTRUMENTS.map(i => [i[0], i[1]]), state.inst);
+fillSelect($("#synth"), SYNTHS, state.synth);
+fillSelect($("#sens"), SENS.map(s => [s[0], s[1]]), state.sens);
 $("#bpm").value = state.bpm; $("#bpmVal").textContent = state.bpm;
 $("#modes").innerHTML = MODES.map(([k, t], i) => `<button data-m="${k}" title="Key ${i + 1}">${t}</button>`).join("");
-$("#scenes").innerHTML = SCENES.map((s, i) => `<button data-s="${s}" title="Key ${"ZXCVB"[i]}">${s}</button>`).join("");
 
-function setMode(m) { if (m === state.mode) return; releaseRight(); R.zone = null; state.mode = m; refreshUI(); toast(MODES.find(x => x[0] === m)[1].toUpperCase(), "var(--R)"); }
+function soundOptions(sel) {
+  const groups = {}; for (const [id, s] of SOUNDS) (groups[s.group] = groups[s.group] || []).push([id, s.name]);
+  const order = ["My samples", "Synth drums", "Indian", ...DRUM_KITS.map(k => k[1])];
+  return order.filter(g => groups[g]).map(g => `<optgroup label="${g}">${groups[g].map(([id, n]) => `<option value="${id}"${id === sel ? " selected" : ""}>${n}</option>`).join("")}</optgroup>`).join("");
+}
+let uploadRole = null;
+function renderLib() {
+  $("#kitChips").innerHTML = KITS.map(([k, n]) => `<button data-kit="${k}" class="${k === state.kit ? "on" : ""}">${n}</button>`).join("");
+  $("#padGrid").innerHTML = PADS.map(p => `<div class="pad${p.role === "kick" ? " kick" : ""}"><b>${p.label}</b><select data-pad="${p.role}">${soundOptions(state.pads[p.role])}</select><div class="row"><button data-prev="${p.role}">▶ Test</button><button data-up="${p.role}">⤒ Upload</button></div></div>`).join("");
+  $("#instChips").innerHTML = INSTRUMENTS.map(([k, n]) => `<button data-inst="${k}" class="${k === state.inst ? "on" : ""}">${n}</button>`).join("");
+  $("#synChips").innerHTML = SYNTHS.map(([k, n]) => `<button data-syn="${k}" class="${k === state.synth ? "on" : ""}">${n}</button>`).join("");
+}
+function setKit(k) { state.kit = k; state.pads = kitMap(k); store.set("kit", k); store.set("pads", state.pads); $("#kit").value = k; prefetchPads(); renderLib(); }
+function setInst(k) { for (const id of ["L", "R"]) releaseHeld(hands[id]); state.inst = k; store.set("inst", k); $("#inst").value = k; if (A.mix) getSampler(k); renderLib(); }
+function setSynth(k) { state.synth = k; store.set("synth", k); $("#synth").value = k; applySynth(k); pCache.clear(); renderLib(); }
+$("#lib").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.kit) setKit(b.dataset.kit);
+  if (b.dataset.prev && A.mix) { getBuffer(state.pads[b.dataset.prev]).then(() => playPad(b.dataset.prev, 0.9)).catch(() => toast("Couldn't load sound", "var(--warn)")); }
+  if (b.dataset.up) { uploadRole = b.dataset.up; $("#fileIn").click(); }
+  if (b.dataset.inst) { setInst(b.dataset.inst); if (A.mix) { const s = getSampler(b.dataset.inst); const go = () => { try { s.triggerAttackRelease(mname(scaleMidi(0, instBase(b.dataset.inst))), 0.6); } catch (e) {} }; s.loaded ? go() : Tone.loaded().then(go); } }
+  if (b.dataset.syn) setSynth(b.dataset.syn);
+});
+$("#lib").addEventListener("change", e => {
+  const s = e.target; if (!s.dataset.pad) return;
+  state.pads[s.dataset.pad] = s.value; store.set("pads", state.pads);
+  if (A.mix) getBuffer(s.value).then(() => playPad(s.dataset.pad, 0.9)).catch(() => toast("Couldn't load sound", "var(--warn)"));
+});
+$("#fileIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || !uploadRole) return;
+  if (f.size > 8 * 1024 * 1024) { toast("Max 8 MB per sample", "var(--warn)"); return; }
+  try {
+    const data = await f.arrayBuffer();
+    const buf = await Tone.getContext().decodeAudioData(data.slice(0));
+    const id = "u:" + Date.now(), name = f.name.replace(/\.[^.]+$/, "").slice(0, 28);
+    await idb.put(id, { name, data });
+    SOUNDS.set(id, { name, group: "My samples" }); bufCache.set(id, Promise.resolve(buf)); ready.set(id, buf);
+    state.pads[uploadRole] = id; store.set("pads", state.pads); renderLib(); playPad(uploadRole, 0.9);
+    toast("SAMPLE ADDED", "var(--acc)");
+  } catch (err) { toast("Couldn't read that audio file", "var(--warn)"); }
+};
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $("#" + b.dataset.close).classList.remove("show"));
+document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.remove("show"); }));
+
+function setMode(m) {
+  if (m === state.mode) return;
+  for (const id of ["L", "R"]) releaseHeld(hands[id]);
+  state.mode = m; store.set("mode", m); pCache.clear();
+  if (m === "keys" && A.mix) getSampler(state.inst);
+  refreshUI(); toast(MODES.find(x => x[0] === m)[1].toUpperCase(), "var(--R)");
+}
 function refreshUI() {
   document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === state.mode));
-  document.querySelectorAll("#scenes button").forEach(b => b.classList.toggle("on", b.dataset.s === state.scene));
-  const lb = $("#loopBtn"); lb.className = "";
-  const L = { idle: ["Loop", ""], armed: ["Loop: armed", "armed"], rec: ["● Recording loop", "live"], play: ["Loop ▶ · overdub", "play"], odarm: ["Overdub: armed", "armed"], od: ["● Overdubbing", "live"] }[loop.state];
-  lb.textContent = L[0]; if (L[1]) lb.classList.add(L[1]);
+  const pb = $("#playBtn"); pb.textContent = state.beatOn ? "■ Beat" : "▶ Beat"; pb.classList.toggle("play", state.beatOn);
+  $("#dropBtn").classList.toggle("live", state.dropped || state.dropPending);
+  const L = { idle: ["Loop", ""], armed: ["Loop: armed", "armed"], rec: ["● Recording", "live"], play: ["Loop ▶ · overdub", "play"], odarm: ["Overdub: armed", "armed"], od: ["● Overdubbing", "live"] }[loop.state];
+  const lb = $("#loopBtn"); lb.className = L[1]; lb.textContent = L[0];
   const rb = $("#recBtn"); rb.textContent = state.recOn ? "■ Stop rec" : "● Rec"; rb.classList.toggle("live", state.recOn);
-  $("#quantBtn").textContent = "Quantize: " + (state.quant ? "on" : "off");
-  $("#chordSound").parentElement.style.opacity = (state.mode === "chords") ? 1 : 0.45;
+  $("#snapBtn").textContent = "Snap: " + (state.snap ? "on" : "off");
+}
+function toggleBeat() {
+  if (!A.mix) return;
+  state.beatOn = !state.beatOn;
+  if (state.beatOn) { state.dropped = false; A.drumFilter.frequency.rampTo(20000, 0.05); prefetchPads(); }
+  refreshUI();
+}
+function toggleDrop() {
+  if (!A.mix || !state.beatOn) return;
+  if (state.dropped || state.dropPending) { state.dropPending = false; if (state.dropped) state.undropPending = true; }
+  else state.dropPending = true;
+  refreshUI(); setTimeout(refreshUI, 600); setTimeout(refreshUI, 2200);
 }
 $("#modes").onclick = e => { const m = e.target.dataset.m; if (m) setMode(m); };
-$("#scenes").onclick = e => { const s = e.target.dataset.s; if (s && A.mix) setScene(s); };
-$("#key").onchange = e => { releaseRight(); state.key = +e.target.value; store.set("key", state.key); };
-$("#scale").onchange = e => { releaseRight(); state.scale = e.target.value; R.zone = null; store.set("scale", state.scale); };
-$("#kit").onchange = e => { state.kit = e.target.value; store.set("kit", state.kit); if (A.mix) applyKit(); };
-$("#chordSound").onchange = e => { releaseRight(); state.chordSound = e.target.value; store.set("chordSound", state.chordSound); if (A.voices) rebuildChordVoices(); };
-$("#bpm").oninput = e => { state.bpm = +e.target.value; $("#bpmVal").textContent = state.bpm; store.set("bpm", state.bpm); if (A.mix) Tone.Transport.bpm.rampTo(state.bpm, 0.2); };
-$("#quantBtn").onclick = () => { state.quant = !state.quant; store.set("quant", state.quant); refreshUI(); };
+$("#playBtn").onclick = toggleBeat;
+$("#dropBtn").onclick = toggleDrop;
+$("#groove").onchange = e => { state.groove = e.target.value; store.set("groove", state.groove); const g = GROOVES[state.groove]; setBpm(g.bpm); if (A.mix) Tone.Transport.swing = g.swing; };
+function setBpm(v) { state.bpm = v; $("#bpm").value = v; $("#bpmVal").textContent = v; store.set("bpm", v); if (A.mix) Tone.Transport.bpm.rampTo(v, 0.2); }
+$("#bpm").oninput = e => setBpm(+e.target.value);
+$("#kit").onchange = e => setKit(e.target.value);
+$("#inst").onchange = e => setInst(e.target.value);
+$("#synth").onchange = e => setSynth(e.target.value);
+$("#sens").onchange = e => { state.sens = e.target.value; store.set("sens", state.sens); };
+$("#key").onchange = e => { state.key = +e.target.value; store.set("key", state.key); };
+$("#scale").onchange = e => { state.scale = e.target.value; store.set("scale", state.scale); };
+$("#libBtn").onclick = () => { renderLib(); $("#lib").classList.add("show"); };
 $("#loopBtn").onclick = () => A.mix && loopToggle();
 $("#loopClr").onclick = () => A.mix && loopClear();
+$("#snapBtn").onclick = () => { state.snap = !state.snap; store.set("snap", state.snap); refreshUI(); };
 $("#recBtn").onclick = () => toggleRec();
 $("#calBtn").onclick = () => startCal();
 $("#panicBtn").onclick = () => panic();
-$("#fsBtn").onclick = () => toggleFS();
+$("#fsBtn").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 $("#helpBtn").onclick = () => $("#help").classList.add("show");
-$("#helpClose").onclick = () => $("#help").classList.remove("show");
-$("#help").onclick = e => { if (e.target.id === "help") $("#help").classList.remove("show"); };
+$("#menuBtn").onclick = e => { e.stopPropagation(); const b = $("#bar"); b.classList.toggle("open"); $("#menuBtn").textContent = b.classList.contains("open") ? "✕" : "☰"; };
+cv.addEventListener("pointerdown", () => { const b = $("#bar"); if (b.classList.contains("open")) { b.classList.remove("open"); $("#menuBtn").textContent = "☰"; } });
 
 async function toggleRec() {
   if (!A.recorder) return;
@@ -1079,91 +869,78 @@ async function toggleRec() {
   else {
     state.recOn = false;
     try {
-      const blob = await A.recorder.stop(); const url = URL.createObjectURL(blob);
-      const d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}-${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
-      const a = document.createElement("a"); a.href = url; a.download = `gesture-synth-${stamp}.webm`; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000); toast("SAVED RECORDING", "var(--acc)");
-    } catch (e) { toast("Could not save recording", "var(--warn)"); }
+      const blob = await A.recorder.stop(), url = URL.createObjectURL(blob), d = new Date();
+      const a = document.createElement("a"); a.href = url; a.download = `air-synth-${d.toISOString().slice(0, 16).replace(/[:T]/g, "-")}.webm`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); toast("SAVED RECORDING", "var(--acc)");
+    } catch (e) { toast("Couldn't save recording", "var(--warn)"); }
   }
   refreshUI();
 }
 function panic() {
-  if (!A.voices) return;
-  releaseRight();
-  for (const set of [A.voices, A.loopVoices]) for (const k in set) { try { const v = set[k]; v.mono ? v.s.triggerRelease() : v.s.releaseAll(); } catch (e) {} }
-  riserRelease(); state.riser.on = false; state.riser.stopPending = false;
-  state.dropped = false; state.dropPending = false; state.undropPending = false; state.build = null; state.buildPending = false;
-  try {
-    A.drumMute.gain.rampTo(1, 0.05); A.djLP.frequency.rampTo(20000, 0.05); A.djHP.frequency.cancelScheduledValues(Tone.now()); A.djHP.frequency.rampTo(20, 0.05);
-    A.drumFilter.frequency.rampTo(20000, 0.05); A.revSend.gain.rampTo(0.15, 0.1); A.dlySend.gain.rampTo(0.08, 0.1); A.delay.feedback.rampTo(0.35, 0.1);
-  } catch (e) {}
-  pCache.clear(); ui.drumF = 20000; toast("PANIC · all clear");
-}
-function toggleFS() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch (e) {} }
-function togglePlay() {
   if (!A.mix) return;
-  if (Tone.Transport.state === "started") { Tone.Transport.pause(); releaseRight(); toast("PAUSED"); }
-  else { Tone.Transport.start("+0.05"); toast("PLAY", "var(--acc)"); }
+  for (const id of ["L", "R"]) { releaseHeld(hands[id]); hands[id].gate = false; }
+  for (const k in samplers) { try { samplers[k].releaseAll(); } catch (e) {} }
+  state.dropped = false; state.dropPending = false; state.undropPending = false;
+  try { A.drumFilter.frequency.rampTo(20000, 0.05); A.sy.amp.gain.rampTo(0, 0.05); A.revSend.gain.rampTo(0.12, 0.1); A.dlySend.gain.rampTo(0, 0.1); } catch (e) {}
+  pCache.clear(); toast("PANIC · all clear"); refreshUI();
 }
+const TEST_KEYS = { a: "chh", s: "snare", j: "kick", u: "tom1", i: "tom2", o: "crash" };
 addEventListener("keydown", e => {
   if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT" || e.repeat || !state.started) return;
   const k = e.key.toLowerCase();
-  if (k >= "1" && k <= "6") setMode(MODES[+k - 1][0]);
-  else if ("zxcvb".includes(k) && k.length === 1) setScene(SCENES["zxcvb".indexOf(k)]);
+  if (k >= "1" && k <= "3") setMode(MODES[+k - 1][0]);
+  else if (TEST_KEYS[k]) { playPad(TEST_KEYS[k], 0.9); capPad(TEST_KEYS[k], 0.9); }
+  else if (k === " ") { e.preventDefault(); toggleBeat(); }
+  else if (k === "d") toggleDrop();
   else if (k === "l") loopToggle();
   else if (k === "k") loopClear();
   else if (k === "r") toggleRec();
   else if (k === "p") panic();
-  else if (k === "f") toggleFS();
+  else if (k === "f") $("#fsBtn").click();
   else if (k === "h") $("#help").classList.toggle("show");
-  else if (k === " ") { e.preventDefault(); togglePlay(); }
 });
 
-/* ================= mobile helpers ================= */
+/* mobile helpers */
 let wakeLock = null;
 async function keepAwake() { try { if ("wakeLock" in navigator && document.visibilityState === "visible") wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.started) { keepAwake(); try { if (Tone.getContext().state !== "running") Tone.start(); } catch (e) {} }
-});
-$("#menuBtn").onclick = e => { e.stopPropagation(); const b = $("#bar"); b.classList.toggle("open"); $("#menuBtn").textContent = b.classList.contains("open") ? "✕" : "☰"; };
-cv.addEventListener("pointerdown", () => { const b = $("#bar"); if (b.classList.contains("open")) { b.classList.remove("open"); $("#menuBtn").textContent = "☰"; } });
-if ("serviceWorker" in navigator && location.protocol === "https:") { addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.started) { keepAwake(); try { if (Tone.getContext().state !== "running") Tone.start(); } catch (e) {} } });
+if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 /* ================= start ================= */
 const status = t => $("#status").textContent = t;
 $("#startBtn").onclick = async () => {
   const btn = $("#startBtn"); btn.disabled = true;
   try {
-    if (typeof Tone === "undefined") throw new Error("Audio library didn't load. Check your internet connection and reload.");
+    if (typeof Tone === "undefined") throw new Error("Audio library didn't load. Check your internet and reload.");
     status("Starting audio…");
     await Tone.start();
-    try { Tone.getContext().lookAhead = 0.03; } catch (e) {}
-    buildAudio(); applyKit();
-    Tone.Transport.bpm.value = state.bpm;
+    try { Tone.getContext().lookAhead = 0.05; } catch (e) {}
+    buildAudio();
+    Tone.Transport.bpm.value = state.bpm; Tone.Transport.swing = GROOVES[state.groove].swing; Tone.Transport.swingSubdivision = "16n";
     Tone.Transport.scheduleRepeat(tick, "16n");
+    status("Loading sounds…");
+    if (await idb.open()) { for (const [id, name] of await idb.all()) SOUNDS.set(id, { name, group: "My samples" }); }
+    for (const r in state.pads) if (!SOUNDS.has(state.pads[r])) state.pads[r] = kitMap("k:acoustic-kit")[r];
+    await prefetchPads(); getSampler(state.inst);
 
     status("Opening camera…");
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Camera needs a secure link. Open the https:// GitHub Pages link in Chrome or Safari.");
     let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: IS_MOBILE ? { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, aspectRatio: { ideal: innerWidth / innerHeight }, frameRate: { ideal: 30, max: 30 } } : { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, max: 60 } } });
-    } catch (e) { throw new Error("Camera blocked. Click the camera icon in the address bar, allow access, then press START again."); }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: IS_MOBILE ? 30 : 60 } } }); }
+    catch (e) { throw new Error("Camera blocked. Allow camera access in the address bar / settings, then press START again."); }
     video.srcObject = stream; await video.play();
 
-    status("Loading hand tracking model (first time takes a few seconds)…");
-    try { landmarker = await createLandmarker("GPU"); }
-    catch (e) { status("GPU not available, switching to CPU…"); landmarker = await createLandmarker("CPU"); }
+    status("Loading hand tracking (first time takes a few seconds)…");
+    try { landmarker = await createLandmarker("GPU"); } catch (e) { status("GPU unavailable, using CPU…"); landmarker = await createLandmarker("CPU"); }
 
     $("#start").style.display = "none"; $("#bar").classList.remove("hidden");
     state.started = true; refreshUI(); keepAwake();
     Tone.Transport.start("+0.1");
-    if (!store.get("seenHelp", false)) { $("#help").classList.add("show"); store.set("seenHelp", true); }
+    if (HAS_RVFC) video.requestVideoFrameCallback(onVideoFrame);
+    if (!store.get("seenHelp2", false)) { $("#help").classList.add("show"); store.set("seenHelp2", true); }
     requestAnimationFrame(frame);
-  } catch (e) {
-    console.error(e); status("⚠ " + (e.message || e)); btn.disabled = false;
-  }
+  } catch (e) { console.error(e); status("⚠ " + (e.message || e)); btn.disabled = false; }
 };
-// preview render behind the start card
 (function idle() { if (!state.started) { draw(performance.now()); requestAnimationFrame(idle); } })();
 </script>
 </body>
