@@ -1,6 +1,6 @@
 // Air Synth service worker: app files network-first, versioned CDN assets cache-first.
 // After the first online load, the app (audio engine + hand model) works offline at a venue.
-const VERSION = "air-synth-v2";
+const VERSION = "air-synth-v3";
 const CDN = ["cdn.jsdelivr.net", "storage.googleapis.com", "fonts.googleapis.com", "fonts.gstatic.com", "tonejs.github.io"];
 
 self.addEventListener("install", e => {

@@ -20,7 +20,8 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:"Space Grotesk",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
   #stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  #cam{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.4;pointer-events:none;z-index:0;background:#05050a}
+  #stage{z-index:1}
   #bar{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:9px 14px;background:var(--panel);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:5;font-size:13px}
   #bar.hidden{display:none}
   .brand{font-weight:700;letter-spacing:.14em;font-size:13px}
@@ -282,7 +283,7 @@ const INST_NOTES = {"piano":["E2","Gs2","C3","E3","Gs3","C4","E4","Gs4","C5","E5
 const INSTRUMENTS = [["piano","Piano",3],["guitar-acoustic","Acoustic guitar",3],["guitar-electric","Electric guitar",3],["bass-electric","Electric bass",1],["violin","Violin",4],["cello","Cello",2],["flute","Flute",4],["saxophone","Saxophone",3],["trumpet","Trumpet",3],["harp","Harp",3],["organ","Organ",3],["xylophone","Xylophone",5],["harmonium","Harmonium",3]];
 const SUSTAIN = new Set(["violin","cello","flute","saxophone","trumpet","organ","harmonium"]);
 const SYNTHS = [["supersaw","Supersaw lead"],["acid","Acid"],["wobble","Wobble bass"],["pad","Warm pad"],["reese","Reese bass"],["theremin","Theremin"]];
-const SENS = [["light","Light touch",3.2],["normal","Normal",4.6],["hard","Hard hits",6.5]];
+const SENS = [["light","Light touch",2.6],["normal","Normal",3.6],["hard","Hard hits",5.2]];
 
 /* ================= state ================= */
 const MODES = [["drums","Drums"],["keys","Keys"],["synth","Synth"]];
@@ -391,7 +392,7 @@ const pCache = new Map();
 function setP(key, param, v, rt = 0.05) {
   const last = pCache.get(key);
   if (last !== undefined && Math.abs(v - last) <= Math.max(Math.abs(last) * 0.008, 1e-4)) return;
-  pCache.set(key, v); try { param.rampTo(v, rt); } catch (e) {}
+  pCache.set(key, v); try { param.rampTo(v, rt, Tone.immediate()); } catch (e) {}
 }
 
 /* ================= transport, groove, looper ================= */
@@ -455,7 +456,7 @@ function capNoteOff(handId) {
 
 /* ================= hand tracking ================= */
 class OneEuro {
-  constructor(minCut = 1.8, beta = 3.5, dCut = 1.0) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.reset(); }
+  constructor(minCut = 3.0, beta = 8.0, dCut = 1.0) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.reset(); }
   reset() { this.x = null; this.dx = 0; this.t = null; }
   a(cut, dt) { const tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / dt); }
   filter(v, t) {
@@ -468,7 +469,8 @@ class OneEuro {
 }
 const makeHand = id => ({ id, present: false, lastSeen: -1e9, lm: null, raw: null, raw0: { x: .5, y: .5 },
   f: Array.from({ length: 21 }, () => [new OneEuro(), new OneEuro()]), size: .1, open: 0, gate: false,
-  sPrev: null, sT: 0, sv: 0, sState: "idle", sPeak: 0, sCool: 0, held: null, trail: [] });
+  sPrev: null, sT: 0, sv: 0, sState: "idle", sPeak: 0, sCool: 0, held: null, trail: [], skip: 0,
+  arm0: () => (SENS.find(x => x[0] === state.sens) || SENS[1])[2] });
 const hands = { L: makeHand("L"), R: makeHand("R") };
 
 function processHands(res, now) {
@@ -486,45 +488,74 @@ function processHands(res, now) {
     if (!best || bd > 0.25) best = w.x < 0.5 ? "L" : "R";
     assign[best] = d;
   }
-  for (const id of ["L", "R"]) if (assign[id]) updateHand(hands[id], assign[id], now);
+  for (const id of ["L", "R"]) { if (assign[id]) updateHand(hands[id], assign[id], now); else if (hands[id].present) blurHit(hands[id], now); }
 }
 function updateHand(h, lm, now) {
-  if (!h.present && now - h.lastSeen > 400) { h.f.forEach(p => { p[0].reset(); p[1].reset(); }); h.sPrev = null; h.sState = "idle"; }
+  const gap = now - h.lastSeen;
+  const jump = h.raw ? dist(lm[0], h.raw[0]) : 1;
+  if (!h.present && gap > 400) { h.f.forEach(p => { p[0].reset(); p[1].reset(); }); }
+  // hand blurred out for the whole swing and re-appeared lower down = a hit
+  const blurDown = h.raw && gap > 40 && gap < 220 && h.sState !== "cool" && (lm[9].y - h.raw[9].y) > 0.6 * h.size && Math.abs(lm[9].x - h.raw[9].x) < 1.0 * h.size;
+  if (!blurDown && (gap > 150 || jump > 0.18)) { h.sPrev = null; h.sState = "idle"; h.skip = 2; }   // re-appeared or identity swap: never a strike
   h.raw = lm; h.raw0 = { x: lm[0].x, y: lm[0].y };
   const s = lm.map((p, i) => ({ x: h.f[i][0].filter(p.x, now), y: h.f[i][1].filter(p.y, now) }));
   h.lm = s;
-  h.size = Math.max(dist(lm[0], lm[9]), 0.03);
+  // stable hand scale: rotation-tolerant, smoothed, clamped (a shrinking scale used to inflate speed → random hits)
+  const sz = clamp(Math.max(dist(lm[0], lm[9]), dist(lm[5], lm[17]) * 1.45, dist(lm[0], lm[5]) * 1.05), 0.05, 0.45);
+  h.size = h.size ? h.size * 0.8 + sz * 0.2 : sz;
   let spread = 0; for (const t of [8, 12, 16, 20]) spread += dist(s[t], s[0]) / Math.max(dist(s[0], s[9]), 0.03);
   h.open = clamp((spread / 4 - 1.05) / 0.8);
   h.gate = h.gate ? h.open > 0.28 : h.open > 0.5;
   h.present = true; h.lastSeen = now;
-  const hit = strike(h, now);
-  if (hit) onHit(h, hit);
-  if (h.held && (h.sv < -2.2 || now - h.held.t > (SUSTAIN.has(h.held.inst) ? 4000 : 1800))) releaseHeld(h);
+  if (blurDown) {
+    const p = { x: (lm[9].x + lm[5].x + lm[13].x) / 3, y: (lm[9].y + lm[5].y + lm[13].y) / 3 };
+    h.sState = "cool"; h.sCool = now; h.sPrev = p; h.sT = now; h.sv = 0; h.skip = 0;
+    onHit(h, { x: p.x, y: p.y, vel: 0.8 });
+  } else { const hit = strike(h, now); if (hit) onHit(h, hit); }
+  if (h.held && (h.sv < -2.0 || now - h.held.t > (SUSTAIN.has(h.held.inst) ? 4000 : 1800))) releaseHeld(h);
 }
-/* strike detector: raw (unsmoothed) palm point, speed in hand-lengths per second */
+/* Strike detector.
+   - speed and travel are measured in hand-lengths, so distance from the camera doesn't matter
+   - fires DURING the down-swing once speed + travel prove intent (earlier = hides camera delay)
+   - small jittery moves never travel far enough, so they can't trigger
+   - if the hand blurs out mid-swing (common on fast hits), the hit fires at the last position */
 function strike(h, now) {
   const p = { x: (h.raw[9].x + h.raw[5].x + h.raw[13].x) / 3, y: (h.raw[9].y + h.raw[5].y + h.raw[13].y) / 3 };
   const dt = (now - h.sT) / 1000; h.sT = now;
-  if (!h.sPrev || dt > 0.12 || dt <= 0) { h.sPrev = p; h.sv = 0; h.sState = "idle"; return null; }
+  if (h.skip > 0) { h.skip--; h.sPrev = p; h.sv = 0; return null; }
+  if (!h.sPrev || dt > 0.15 || dt < 0.004) { h.sPrev = p; h.sv = 0; h.sState = "idle"; return null; }
   const vy = (p.y - h.sPrev.y) / dt / h.size; h.sPrev = p;
-  h.sv = h.sv * 0.3 + vy * 0.7;
-  const arm = (SENS.find(s => s[0] === state.sens) || SENS[1])[2];
-  if (h.sState === "idle") { if (h.sv > arm) { h.sState = "down"; h.sPeak = h.sv; } }
-  else if (h.sState === "down") {
-    if (h.sv > h.sPeak) h.sPeak = h.sv;
-    else if (h.sv < h.sPeak * 0.6 || h.sv < arm * 0.5) {
-      h.sState = "cool"; h.sCool = now;
-      const v = clamp((h.sPeak - arm) / (arm * 2.2));
-      return { x: p.x, y: p.y, vel: 0.35 + 0.65 * Math.pow(v, 0.7) };
-    }
-  } else if (h.sState === "cool") { if (now - h.sCool > 70 && h.sv < arm * 0.35) h.sState = "idle"; }
+  h.sv = h.sv * 0.35 + vy * 0.65; h.lastP = p;
+  const arm = (SENS.find(x => x[0] === state.sens) || SENS[1])[2], fireV = arm * 1.25, minTravel = arm * 0.11;
+  if (h.sState === "idle") {
+    if (h.sv > arm) { h.sState = "down"; h.sStartY = p.y - vy * dt * h.size; h.sStartT = now; h.sPeak = h.sv; }
+  } else if (h.sState === "down") {
+    h.sPeak = Math.max(h.sPeak, h.sv);
+    const travel = (p.y - h.sStartY) / h.size;
+    const fast = h.sv >= fireV && travel >= minTravel;                       // predictive: mid-swing
+    const stopped = h.sv < h.sPeak * 0.55 && travel >= minTravel * 0.8;      // classic: sudden stop
+    if (fast || stopped) return fire(h, p, now);
+    if ((h.sv < arm * 0.4 && !stopped) || now - h.sStartT > 320) h.sState = "idle";   // drifted, not a strike
+  } else if (h.sState === "cool") {
+    if (now - h.sCool > 90 && (h.sv < 0 || Math.abs(h.sv) < arm * 0.3)) h.sState = "idle";
+  }
   return null;
+}
+function fire(h, p, now) {
+  h.sState = "cool"; h.sCool = now;
+  const v = clamp((h.sPeak - h.arm0()) / (h.arm0() * 2.4));
+  return { x: p.x, y: p.y, vel: 0.4 + 0.6 * Math.pow(v, 0.7) };
+}
+function blurHit(h, now) {   // hand vanished this frame
+  if (h.sState !== "down" || !h.lastP) return;
+  const arm = h.arm0(), travel = (h.lastP.y - h.sStartY) / h.size;
+  if (h.sPeak >= arm && travel >= arm * 0.06 && now - h.sStartT < 320) { const hit = fire(h, h.lastP, now); onHit(h, hit); }
+  else h.sState = "idle";
 }
 function updateLost(now) {
   for (const id of ["L", "R"]) {
     const h = hands[id];
-    if (h.present && now - h.lastSeen > 250) { h.present = false; h.trail = []; releaseHeld(h); h.gate = false; }
+    if (h.present && now - h.lastSeen > 250) { h.present = false; h.trail = []; releaseHeld(h); h.gate = false; h.sState = "idle"; }
   }
 }
 const normP = p => ({ u: clamp((p.x - cal.x0) / (cal.x1 - cal.x0)), v: clamp((p.y - cal.y0) / (cal.y1 - cal.y0)) });
@@ -595,10 +626,22 @@ function synthControl() {
 
 /* ================= camera + model ================= */
 const video = $("#cam");
-let landmarker = null, vision = null, lastVT = -1, frames = 0, fpsT = performance.now();
+let landmarker = null, vision = null, lastVT = -1, frames = 0, totalFrames = 0, fpsT = performance.now();
 async function createLandmarker(delegate) {
   if (!vision) vision = await FilesetResolver.forVisionTasks(WASM);
   return HandLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+}
+let delegate = "GPU", bench = null;
+async function benchTracker() {   // some laptops run this model faster on CPU than GPU
+  if (bench || ui.inf < 18) return;
+  bench = { gpu: ui.inf };
+  try {
+    const cpu = await createLandmarker("CPU"); let tot = 0, n = 0;
+    for (let i = 0; i < 25; i++) { await new Promise(r => setTimeout(r, 30)); const t0 = performance.now(); cpu.detectForVideo(video, t0 + 0.5); tot += performance.now() - t0; n++; }
+    const cpuMs = tot / n;
+    if (cpuMs < bench.gpu * 0.8) { const old = landmarker; landmarker = cpu; delegate = "CPU"; ui.inf = cpuMs; try { old.close(); } catch (e) {} toast("Switched to faster tracker (CPU)", "var(--acc)"); }
+    else { try { cpu.close(); } catch (e) {} }
+  } catch (e) {}
 }
 function detect() {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
@@ -607,7 +650,8 @@ function detect() {
   try { res = landmarker.detectForVideo(video, t0); } catch (e) { res = null; }
   const t1 = performance.now(); ui.inf = ui.inf * 0.9 + (t1 - t0) * 0.1;
   if (res) processHands(res, t1);
-  frames++;
+  frames++; totalFrames++;
+  if (totalFrames === 90) benchTracker();
 }
 function onVideoFrame() { detect(); video.requestVideoFrameCallback(onVideoFrame); }
 const HAS_RVFC = "requestVideoFrameCallback" in HTMLVideoElement.prototype;
@@ -630,7 +674,9 @@ function calStep(now) {
 /* ================= drawing ================= */
 const cv = $("#stage"), ctx = cv.getContext("2d");
 let DPR = 1;
-function resize() { DPR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; }
+function resize() { DPR = Math.min(window.devicePixelRatio || 1, 1.5); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; barH = 0; }
+let barH = 0;
+const barHeight = () => (barH || (barH = $("#bar").offsetHeight || 0));
 addEventListener("resize", resize); resize();
 const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const font = (w, px, fam = "JetBrains Mono") => `${w} ${px * DPR}px "${fam}", monospace`;
@@ -639,16 +685,17 @@ let VR = { dx: 0, dy: 0, dw: 1, dh: 1 };
 const S = p => ({ x: VR.dx + p.x * VR.dw, y: VR.dy + p.y * VR.dh });
 function areaRect() {
   const a = S({ x: cal.x0, y: cal.y0 }), b = S({ x: cal.x1, y: cal.y1 });
-  const top = (($("#bar").offsetHeight || 0) + 8) * DPR, bot = cv.height - 54 * DPR, left = 8 * DPR, right = cv.width - 8 * DPR;
+  const top = (barHeight() + 8) * DPR, bot = cv.height - 54 * DPR, left = 8 * DPR, right = cv.width - 8 * DPR;
   return { x0: Math.max(a.x, left), y0: Math.max(a.y, top), x1: Math.min(b.x, right), y1: Math.min(b.y, bot) };
 }
 function draw(now) {
   const W = cv.width, H = cv.height;
-  ctx.fillStyle = "#05050a"; ctx.fillRect(0, 0, W, H);
+  ctx.clearRect(0, 0, W, H);
+  if (!state.started) { ctx.fillStyle = "#05050a"; ctx.fillRect(0, 0, W, H); }
   if (video.readyState >= 2 && video.videoWidth) {
     const vr = video.videoWidth / video.videoHeight, cr = W / H;
     if (vr > cr) { VR.dh = H; VR.dw = H * vr; VR.dx = (W - VR.dw) / 2; VR.dy = 0; } else { VR.dw = W; VR.dh = W / vr; VR.dy = (H - VR.dh) / 2; VR.dx = 0; }
-    ctx.save(); ctx.globalAlpha = 0.38; ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, VR.dx, VR.dy, VR.dw, VR.dh); ctx.restore();
+
   } else { VR = { dx: 0, dy: 0, dw: W, dh: H }; }
   if (state.started) {
     if (state.mode === "drums") drawPads(now);
@@ -741,7 +788,7 @@ function drawHUD(now) {
   ctx.fillText(`${NOTE_NAMES[state.key]} ${state.scale}  ·  ${Math.round(Tone.Transport.bpm.value)} BPM${state.beatOn ? "  ·  " + state.groove.toUpperCase() : ""}`, 14 * DPR, H - 14 * DPR);
   const lowFps = ui.fps > 0 && ui.fps < 20;
   const ls = { idle: "", armed: "LOOP ARMED", rec: "● LOOP REC", play: `LOOP ▶ ${loop.events.length}`, odarm: "OVERDUB ARMED", od: "● OVERDUB" }[loop.state];
-  const right = [state.recOn ? "● REC" : "", ls, `camera ${ui.fps} fps · tracking ${Math.round(ui.inf)} ms`].filter(Boolean).join("  ·  ");
+  const right = [state.recOn ? "● REC" : "", ls, `camera ${ui.fps} fps · tracking ${Math.round(ui.inf)} ms (${delegate})`].filter(Boolean).join("  ·  ");
   ctx.textAlign = "right"; ctx.fillStyle = lowFps ? "#fb7185" : "rgba(236,236,244,.7)"; ctx.fillText(right, W - 14 * DPR, H - 14 * DPR);
   if (lowFps) { ctx.fillStyle = "#fb7185"; ctx.fillText("Low camera fps: add light on your hands", W - 14 * DPR, H - 30 * DPR); }
 }
@@ -860,8 +907,8 @@ $("#calBtn").onclick = () => startCal();
 $("#panicBtn").onclick = () => panic();
 $("#fsBtn").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (e) {} };
 $("#helpBtn").onclick = () => $("#help").classList.add("show");
-$("#menuBtn").onclick = e => { e.stopPropagation(); const b = $("#bar"); b.classList.toggle("open"); $("#menuBtn").textContent = b.classList.contains("open") ? "✕" : "☰"; };
-cv.addEventListener("pointerdown", () => { const b = $("#bar"); if (b.classList.contains("open")) { b.classList.remove("open"); $("#menuBtn").textContent = "☰"; } });
+$("#menuBtn").onclick = e => { e.stopPropagation(); barH = 0; const b = $("#bar"); b.classList.toggle("open"); setTimeout(() => barH = 0, 50); $("#menuBtn").textContent = b.classList.contains("open") ? "✕" : "☰"; };
+cv.addEventListener("pointerdown", () => { const b = $("#bar"); if (b.classList.contains("open")) { setTimeout(() => barH = 0, 50); b.classList.remove("open"); $("#menuBtn").textContent = "☰"; } });
 
 async function toggleRec() {
   if (!A.recorder) return;
@@ -926,12 +973,12 @@ $("#startBtn").onclick = async () => {
     status("Opening camera…");
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Camera needs a secure link. Open the https:// GitHub Pages link in Chrome or Safari.");
     let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: IS_MOBILE ? 30 : 60 } } }); }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: IS_MOBILE ? 30 : 60 }, resizeMode: "crop-and-scale" } }); }
     catch (e) { throw new Error("Camera blocked. Allow camera access in the address bar / settings, then press START again."); }
     video.srcObject = stream; await video.play();
 
     status("Loading hand tracking (first time takes a few seconds)…");
-    try { landmarker = await createLandmarker("GPU"); } catch (e) { status("GPU unavailable, using CPU…"); landmarker = await createLandmarker("CPU"); }
+    try { landmarker = await createLandmarker("GPU"); } catch (e) { status("GPU unavailable, using CPU…"); landmarker = await createLandmarker("CPU"); delegate = "CPU"; bench = {}; }
 
     $("#start").style.display = "none"; $("#bar").classList.remove("hidden");
     state.started = true; refreshUI(); keepAwake();
